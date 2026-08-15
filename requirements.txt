@@ -1,0 +1,4 @@
+Flask==2.3.3
+Werkzeug==2.3.7
+bleach==6.1.0  # For safe HTML sanitization in reviews
+Pillow==10.1.0  # For image processing and validation

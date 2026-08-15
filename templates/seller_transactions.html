@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .dashboard-header h1 {
+        color: #c99aa6;
+        margin-bottom: 1.5rem;
+        font-size: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    
+    .dashboard-nav {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .transaction-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        border-left: 4px solid rgba(229, 189, 198, 0.5);
+        transition: all 0.3s ease;
+    }
+    
+    .transaction-card:hover {
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        transform: translateY(-2px);
+    }
+    
+    .transaction-header {
+        background: linear-gradient(135deg, rgba(252, 245, 248, 0.8), rgba(248, 230, 235, 0.8));
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(229, 189, 198, 0.3);
+    }
+    
+    .transaction-header-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .order-badge {
+        background: rgba(229, 189, 198, 0.3);
+        color: #B8697D;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border: 1px solid rgba(229, 189, 198, 0.4);
+    }
+    
+    .transaction-date {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .transaction-amount {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #B8697D;
+    }
+    
+    .transaction-body {
+        padding: 1.5rem;
+    }
+    
+    .product-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: rgba(252, 245, 248, 0.3);
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+    }
+    
+    .product-item:last-child {
+        margin-bottom: 0;
+    }
+    
+    .product-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .product-image-placeholder {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, rgba(252, 245, 248, 0.5), rgba(248, 230, 235, 0.5));
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .product-details {
+        flex: 1;
+    }
+    
+    .product-name {
+        font-weight: 600;
+        color: #B8697D;
+        margin-bottom: 0.25rem;
+    }
+    
+    .product-quantity {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .product-revenue {
+        text-align: right;
+        font-weight: 700;
+        color: #B8697D;
+        font-size: 1.1rem;
+    }
+    
+    .customer-info {
+        padding: 1rem;
+        background: rgba(176, 216, 230, 0.15);
+        border-radius: 8px;
+        margin-top: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .customer-name {
+        color: #6fa8b8;
+        font-weight: 600;
+    }
+    
+    .order-status {
+        padding: 0.35rem 0.85rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .status-delivered {
+        background: rgba(229, 189, 198, 0.25);
+        color: #B8697D;
+        border: 1px solid rgba(229, 189, 198, 0.4);
+    }
+    
+    .status-shipped {
+        background: rgba(176, 216, 230, 0.25);
+        color: #6fa8b8;
+        border: 1px solid rgba(176, 216, 230, 0.4);
+    }
+    
+    .status-processing {
+        background: rgba(255, 193, 7, 0.15);
+        color: #f39c12;
+        border: 1px solid rgba(255, 193, 7, 0.3);
+    }
+    
+    .status-pending {
+        background: rgba(108, 117, 125, 0.15);
+        color: #6c757d;
+        border: 1px solid rgba(108, 117, 125, 0.3);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #7f8c8d;
+    }
+    
+    .empty-icon {
+        font-size: 4rem;
+        color: rgba(229, 189, 198, 0.3);
+        margin-bottom: 1.5rem;
+    }
+    
+    .filters {
+        margin-bottom: 2rem;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .filter-select {
+        padding: 0.75rem 1rem;
+        border: 2px solid rgba(229, 189, 198, 0.3);
+        border-radius: 8px;
+        background: white;
+        color: #B8697D;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-select:focus {
+        outline: none;
+        border-color: #D87093;
+    }
+    
+    .stats-summary {
+        margin-bottom: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+        .transaction-header {
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .product-item {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .product-revenue {
+            text-align: center;
+        }
+        
+        .customer-info {
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1><i class="fas fa-receipt"></i> Transaction History</h1>
+        <div class="dashboard-nav">
+            <a href="/seller/dashboard" class="btn">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+            <a href="/seller/profile" class="btn">
+                <i class="fas fa-user-edit"></i> My Profile
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Summary -->
+    <div class="grid-3 stats-summary">
+        <div class="card" style="border-left: 4px solid rgba(229, 189, 198, 0.5); background: rgba(255, 255, 255, 0.8);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: #B8697D; font-size: 0.9rem; margin-bottom: 0.5rem;">Total Transactions</div>
+                    <div style="font-size: 2rem; font-weight: 700; color: #B8697D;" id="total-transactions">0</div>
+                </div>
+                <div style="font-size: 3rem; color: rgba(229, 189, 198, 0.2); opacity: 0.5;">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="border-left: 4px solid rgba(218, 176, 186, 0.5); background: rgba(255, 255, 255, 0.8);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: #B8697D; font-size: 0.9rem; margin-bottom: 0.5rem;">Total Revenue</div>
+                    <div style="font-size: 2rem; font-weight: 700; color: #B8697D;" id="total-revenue">£0.00</div>
+                </div>
+                <div style="font-size: 3rem; color: rgba(218, 176, 186, 0.2); opacity: 0.5;">
+                    <i class="fas fa-pound-sign"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="border-left: 4px solid rgba(208, 164, 175, 0.5); background: rgba(255, 255, 255, 0.8);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: #B8697D; font-size: 0.9rem; margin-bottom: 0.5rem;">Products Sold</div>
+                    <div style="font-size: 2rem; font-weight: 700; color: #B8697D;" id="products-sold">0</div>
+                </div>
+                <div style="font-size: 3rem; color: rgba(208, 164, 175, 0.2); opacity: 0.5;">
+                    <i class="fas fa-box"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card">
+        <div class="filters">
+            <label style="color: #B8697D; font-weight: 600;">
+                <i class="fas fa-filter"></i> Filter by Status:
+            </label>
+            <select class="filter-select" id="status-filter" onchange="filterTransactions()">
+                <option value="all">All Orders</option>
+                <option value="delivered">Delivered</option>
+                <option value="shipped">Shipped</option>
+                <option value="processing">Processing</option>
+                <option value="pending">Pending</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Transactions List -->
+    <div id="transactions-container">
+        <div style="text-align: center; padding: 3rem;">
+            <div class="spinner"></div>
+            <p style="color: #B8697D; margin-top: 1rem;">Loading transactions...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.spinner {
+    border: 4px solid rgba(229, 189, 198, 0.3);
+    border-radius: 50%;
+    border-top: 4px solid #B8697D;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allTransactions = [];
+let currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTransactions();
+});
+
+async function loadTransactions() {
+    try {
+        const response = await fetch('/api/seller/transactions');
+        const result = await response.json();
+        
+        if (result.success) {
+            allTransactions = result.transactions;
+            updateStats(result.stats);
+            displayTransactions(allTransactions);
+        } else {
+            showError(result.message || 'Failed to load transactions');
+        }
+    } catch (error) {
+        console.error('Error loading transactions:', error);
+        showError('Failed to load transactions. Please try again.');
+    }
+}
+
+function updateStats(stats) {
+    document.getElementById('total-transactions').textContent = stats.total_transactions || 0;
+    document.getElementById('total-revenue').textContent = '£' + (stats.total_revenue || 0).toFixed(2);
+    document.getElementById('products-sold').textContent = stats.products_sold || 0;
+}
+
+function displayTransactions(transactions) {
+    const container = document.getElementById('transactions-container');
+    
+    if (!transactions || transactions.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="fas fa-receipt"></i>
+                </div>
+                <h3 style="color: #c99aa6; margin-bottom: 0.5rem;">No transactions yet</h3>
+                <p style="margin-bottom: 2rem;">Your sales transactions will appear here once customers purchase your products.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    transactions.forEach(transaction => {
+        html += createTransactionCard(transaction);
+    });
+    
+    container.innerHTML = html;
+}
+
+function createTransactionCard(transaction) {
+    const statusClass = `status-${transaction.status}`;
+    const statusIcon = getStatusIcon(transaction.status);
+    
+    let productsHtml = '';
+    transaction.products.forEach(product => {
+        productsHtml += `
+            <div class="product-item">
+                ${product.image_url ? 
+                    `<img src="${product.image_url}" alt="${escapeHtml(product.name)}" class="product-image">` :
+                    `<div class="product-image-placeholder">
+                        <i class="fas fa-image" style="color: #B8697D; font-size: 1.5rem; opacity: 0.3;"></i>
+                    </div>`
+                }
+                <div class="product-details">
+                    <div class="product-name">${escapeHtml(product.name)}</div>
+                    <div class="product-quantity">
+                        Quantity: ${product.quantity} × £${product.price.toFixed(2)}
+                    </div>
+                </div>
+                <div class="product-revenue">
+                    £${(product.quantity * product.price).toFixed(2)}
+                </div>
+            </div>
+        `;
+    });
+    
+    return `
+        <div class="transaction-card" data-status="${transaction.status}">
+            <div class="transaction-header">
+                <div class="transaction-header-left">
+                    <div class="order-badge">
+                        <i class="fas fa-hashtag"></i> Order ${transaction.order_id}
+                    </div>
+                    <div>
+                        <div class="transaction-date">
+                            <i class="far fa-calendar"></i> ${formatDate(transaction.order_date)}
+                        </div>
+                        <div class="transaction-date">
+                            <i class="far fa-clock"></i> ${formatTime(transaction.order_date)}
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="transaction-amount">£${transaction.total_revenue.toFixed(2)}</div>
+                    <span class="order-status ${statusClass}">
+                        ${statusIcon} ${capitalizeFirst(transaction.status)}
+                    </span>
+                </div>
+            </div>
+            <div class="transaction-body">
+                <div style="margin-bottom: 1rem;">
+                    <strong style="color: #B8697D;">
+                        <i class="fas fa-box"></i> Products (${transaction.product_count})
+                    </strong>
+                </div>
+                ${productsHtml}
+                <div class="customer-info">
+                    <div>
+                        <i class="fas fa-user"></i> 
+                        <span class="customer-name">${escapeHtml(transaction.customer_name)}</span>
+                    </div>
+                    <div style="color: #7f8c8d; font-size: 0.9rem;">
+                        <i class="fas fa-envelope"></i> ${escapeHtml(transaction.customer_email)}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function getStatusIcon(status) {
+    const icons = {
+        'delivered': '<i class="fas fa-check-circle"></i>',
+        'shipped': '<i class="fas fa-shipping-fast"></i>',
+        'processing': '<i class="fas fa-cog fa-spin"></i>',
+        'pending': '<i class="fas fa-clock"></i>',
+        'cancelled': '<i class="fas fa-times-circle"></i>'
+    };
+    return icons[status] || '<i class="fas fa-circle"></i>';
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+    return date.toLocaleDateString('en-GB', options);
+}
+
+function formatTime(dateString) {
+    const date = new Date(dateString);
+    const options = { hour: '2-digit', minute: '2-digit' };
+    return date.toLocaleTimeString('en-GB', options);
+}
+
+function capitalizeFirst(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function filterTransactions() {
+    currentFilter = document.getElementById('status-filter').value;
+    
+    if (currentFilter === 'all') {
+        displayTransactions(allTransactions);
+    } else {
+        const filtered = allTransactions.filter(t => t.status === currentFilter);
+        displayTransactions(filtered);
+    }
+}
+
+function showError(message) {
+    const container = document.getElementById('transactions-container');
+    container.innerHTML = `
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 style="color: #c99aa6; margin-bottom: 0.5rem;">Error Loading Transactions</h3>
+            <p style="margin-bottom: 2rem;">${escapeHtml(message)}</p>
+            <button onclick="loadTransactions()" class="btn btn-primary" style="background: rgba(229, 189, 198, 0.4); border: 1px solid rgba(229, 189, 198, 0.5); color: #B8697D; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer;">
+                <i class="fas fa-refresh"></i> Try Again
+            </button>
+        </div>
+    `;
+}
+</script>
+{% endblock %}

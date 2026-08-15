@@ -1,0 +1,824 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-nav {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        text-align: center;
+    }
+    
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+    }
+    
+    .recent-orders {
+        background: linear-gradient(135deg, rgba(255, 240, 245, 0.8), rgba(255, 245, 250, 0.8));
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(216, 112, 147, 0.15);
+        overflow: hidden;
+        margin-bottom: 2rem;
+        border: 2px solid rgba(229, 183, 199, 0.3);
+    }
+    
+    .section-header {
+        padding: 1.5rem;
+        background: linear-gradient(135deg, rgba(232, 183, 199, 0.3), rgba(229, 189, 206, 0.3));
+        border-bottom: 2px solid rgba(216, 112, 147, 0.2);
+    }
+    
+    .section-header h2 {
+        margin: 0;
+        color: #c99aab;
+        font-weight: 600;
+    }
+    
+    .order-section {
+        padding: 1.5rem;
+        border-bottom: 2px solid rgba(229, 183, 199, 0.2);
+    }
+    
+    .order-section:last-child {
+        border-bottom: none;
+    }
+    
+    .order-header {
+        margin-bottom: 1.5rem;
+    }
+    
+    .order-header h4 {
+        margin: 0 0 0.5rem 0;
+        color: #D87093;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    
+    .order-meta {
+        color: #B8697D;
+        font-size: 0.9rem;
+    }
+    
+    .order-items-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .order-product-item {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 12px;
+        transition: all 0.3s;
+        border: 2px solid rgba(229, 183, 199, 0.3);
+    }
+    
+    .order-product-item:hover {
+        background: rgba(255, 255, 255, 0.9);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(216, 112, 147, 0.15);
+        border-color: rgba(216, 112, 147, 0.4);
+    }
+    
+    .product-thumb {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid rgba(229, 183, 199, 0.4);
+    }
+    
+    .product-info {
+        flex: 1;
+    }
+    
+    .product-info h5 {
+        margin: 0 0 0.5rem 0;
+        color: #B8697D;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    
+    .product-quantity {
+        margin: 0;
+        color: #9d6b7c;
+        font-size: 0.9rem;
+    }
+    
+    .product-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+.btn-outline {
+    background: transparent;
+    color: #D87093;
+    border: 2px solid rgba(216, 112, 147, 0.5);
+}
+
+.btn-outline:hover {
+    background: rgba(216, 112, 147, 0.1);
+    color: #D87093;
+}    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.5);
+    }
+    
+    .modal-content {
+        background-color: #fefefe;
+        margin: 5% auto;
+        padding: 2rem;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    
+    .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        line-height: 20px;
+    }
+    
+    .close:hover,
+    .close:focus {
+        color: #000;
+    }
+    
+    .star-rating {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        font-size: 2rem;
+    }
+    
+    .star-rating input {
+        display: none;
+    }
+    
+    .star-rating label {
+        color: #ddd;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+    
+    .star-rating input:checked ~ label,
+    .star-rating label:hover,
+    .star-rating label:hover ~ label {
+        color: #f39c12;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-family: inherit;
+        transition: border-color 0.3s;
+    }
+    
+.form-control:focus {
+    outline: none;
+    border-color: #D87093;
+}    .editor-toolbar {
+        display: flex;
+        gap: 0.25rem;
+        padding: 0.5rem;
+        background: #f8f9fa;
+        border: 2px solid #ddd;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+        align-items: center;
+    }
+    
+    .editor-toolbar button {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 0.4rem 0.6rem;
+        cursor: pointer;
+        color: #495057;
+        transition: all 0.2s;
+    }
+    
+.editor-toolbar button:hover {
+    background: #e9ecef;
+    border-color: #D87093;
+    color: #D87093;
+}    .editor-toolbar button:active {
+        background: #dee2e6;
+    }
+    
+    .toolbar-divider {
+        color: #dee2e6;
+        margin: 0 0.5rem;
+    }
+    
+    .editor-content {
+        min-height: 120px;
+        max-height: 300px;
+        overflow-y: auto;
+        border-radius: 0 0 8px 8px !important;
+        border-top: none !important;
+        text-align: left;
+    }
+    
+    .editor-content:empty:before {
+        content: attr(data-placeholder);
+        color: #aaa;
+        pointer-events: none;
+        text-align: left;
+    }
+    
+    .editor-content:focus:empty:before {
+        content: '';
+    }
+    
+    .editor-content:focus {
+        outline: none;
+    }
+    
+    .editor-toolbar button.active {
+        background: #e5b7c7 !important;
+        color: white !important;
+        border-bottom: 3px solid #D87093 !important;
+    }
+    
+    .editor-content ul,
+    .editor-content ol {
+        margin-left: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .editor-content li {
+        margin-bottom: 0.25rem;
+    }
+    
+    .editor-content strong {
+        font-weight: 700;
+    }
+    
+    .editor-content em {
+        font-style: italic;
+    }
+    
+    .editor-content u {
+        text-decoration: underline;
+    }
+    
+    .mb-3 {
+        margin-bottom: 1rem;
+    }
+    
+    .btn-block {
+        width: 100%;
+        display: block;
+    }
+    
+    label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #2c3e50;
+    }
+    
+    .text-muted {
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+    
+    .no-orders {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+    
+    .security-notice {
+        background: #e8f5e8;
+        border: 1px solid #28a745;
+        border-radius: 6px;
+        padding: 1rem;
+        margin-bottom: 2rem;
+        color: #155724;
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-nav {
+            flex-direction: column;
+        }
+        
+        .order-product-item {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .product-actions {
+            flex-direction: column;
+            width: 100%;
+        }
+        
+        .product-actions .btn {
+            width: 100%;
+        }
+        
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .modal-content {
+            width: 95%;
+            margin: 10% auto;
+            padding: 1.5rem;
+        }
+    }
+    
+    /* Custom File Upload Button Styles */
+    .custom-file-upload:hover {
+        background: #fef5f7 !important;
+        border-color: #d5a7b7 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(229, 183, 199, 0.25) !important;
+    }
+    
+    .custom-file-upload:active {
+        transform: translateY(0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Become a Seller Banner -->
+    <div style="background: linear-gradient(135deg, #f8dae4, #f0c7d4); color: #9d6b7c; padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 15px rgba(216, 112, 147, 0.2); border: 2px solid rgba(229, 189, 198, 0.4);">
+        <div>
+            <h3 style="margin: 0 0 0.5rem 0; display: flex; align-items: center; gap: 0.5rem; color: #B8697D;">
+                <i class="fas fa-store"></i> Want to Sell on SheMart?
+            </h3>
+            <p style="margin: 0; opacity: 0.95; color: #9d6b7c;">Start your own online business and reach thousands of customers!</p>
+        </div>
+        <a href="/profile" class="btn" style="background: linear-gradient(135deg, #D87093, #B8697D); color: white; border: none; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 12px rgba(216, 112, 147, 0.3);">
+            <i class="fas fa-arrow-right"></i> Become a Seller
+        </a>
+    </div>
+    
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1><i class="fas fa-user"></i> Welcome back, {{ session.user_name }}!</h1>
+        <div class="dashboard-nav">
+            <a href="/profile" class="btn">
+                <i class="fas fa-user-edit"></i> My Profile
+            </a>
+            <a href="/customer/reviews" class="btn">
+                <i class="fas fa-star"></i> My Reviews
+            </a>
+            <a href="/products" class="btn btn-primary">
+                <i class="fas fa-shopping-bag"></i> Continue Shopping
+            </a>
+        </div>
+    </div>
+    
+    <!-- Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card" style="background: rgba(255, 255, 255, 0.8); border-left: 4px solid rgba(229, 189, 198, 0.5); box-shadow: 0 2px 10px rgba(216, 112, 147, 0.1);">
+            <div class="stat-icon" style="color: rgba(229, 189, 198, 0.5);">📦</div>
+            <div class="stat-number" style="color: #D87093;">{{ stats.total_orders or 0 }}</div>
+            <div class="stat-label" style="color: #B8697D;">Total Orders</div>
+        </div>
+        <div class="stat-card" style="background: rgba(255, 255, 255, 0.8); border-left: 4px solid rgba(218, 176, 186, 0.5); box-shadow: 0 2px 10px rgba(216, 112, 147, 0.1);">
+            <div class="stat-icon" style="color: rgba(218, 176, 186, 0.5);">💰</div>
+            <div class="stat-number" style="color: #D87093;">£{{ "%.2f"|format(stats.total_spent or 0) }}</div>
+            <div class="stat-label" style="color: #B8697D;">Total Spent</div>
+        </div>
+        <div class="stat-card" style="background: rgba(255, 255, 255, 0.8); border-left: 4px solid rgba(208, 164, 175, 0.5); box-shadow: 0 2px 10px rgba(216, 112, 147, 0.1);">
+            <div class="stat-icon" style="color: rgba(208, 164, 175, 0.5);">⭐</div>
+            <div class="stat-number" style="color: #D87093;">{{ stats.total_reviews or 0 }}</div>
+            <div class="stat-label" style="color: #B8697D;">Reviews Written</div>
+        </div>
+        <div class="stat-card" style="background: rgba(255, 255, 255, 0.8); border-left: 4px solid rgba(198, 152, 163, 0.5); box-shadow: 0 2px 10px rgba(216, 112, 147, 0.1);">
+            <div class="stat-icon" style="color: rgba(198, 152, 163, 0.5);">🛒</div>
+            <div class="stat-number" style="color: #D87093;">{{ cart_items or 0 }}</div>
+            <div class="stat-label" style="color: #B8697D;">Items in Cart</div>
+        </div>
+    </div>
+    
+    <!-- Recent Orders -->
+    <div class="recent-orders">
+        <div class="section-header">
+            <h2>Recent Orders</h2>
+        </div>
+        
+        {% if recent_orders %}
+            {% for order in recent_orders %}
+            <div class="order-section">
+                <div class="order-header">
+                    <h4>Order #{{ order.id }}</h4>
+                    <div class="order-meta">
+                        {{ order['created_at'][:10] }} • 
+                        {{ order['item_count'] }} item(s) • 
+                        ${{ "%.2f"|format(order['total_amount']) }}
+                    </div>
+                </div>
+                
+                <div class="order-items-list">
+                    {% for item in order.products %}
+                    <div class="order-product-item">
+                        <img src="{{ item.image_url or '/static/product_images/placeholder.png' }}" alt="{{ item.name }}" class="product-thumb">
+                        <div class="product-info">
+                            <h5>{{ item.name }}</h5>
+                            <p class="product-quantity">Quantity: {{ item.quantity }} × ${{ "%.2f"|format(item.price) }}</p>
+                        </div>
+                        <div class="product-actions">
+                            {% if item.has_review %}
+                                <button class="btn btn-secondary" disabled>
+                                    <i class="fas fa-check"></i> Reviewed
+                                </button>
+                            {% else %}
+                                <button class="btn btn-primary" onclick="openReviewModal({{ item.product_id }}, '{{ item.name }}')">
+                                    <i class="fas fa-star"></i> Write Review
+                                </button>
+                            {% endif %}
+                            <a href="/product/{{ item.product_id }}" class="btn btn-outline">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-orders" style="padding: 4rem 2rem; text-align: center;">
+                <div style="background: linear-gradient(135deg, rgba(255, 240, 245, 0.6), rgba(255, 245, 250, 0.6)); border-radius: 24px; padding: 3rem 2rem; box-shadow: 0 8px 32px rgba(229, 189, 198, 0.15); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 2px solid rgba(229, 189, 198, 0.2); max-width: 500px; margin: 0 auto;">
+                    <div style="font-size: 5rem; margin-bottom: 1.5rem; background: linear-gradient(135deg, #e5bdc6, #dab0ba, #d0a4af); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: float 3s ease-in-out infinite;">
+                        🛍️
+                    </div>
+                    <h3 style="color: #B8697D; font-size: 2rem; font-weight: 700; margin-bottom: 1rem; font-family: 'Segoe UI', sans-serif;">
+                        Your Shopping Journey Awaits
+                    </h3>
+                    <p style="color: #9d6b7c; font-size: 1.1rem; margin-bottom: 2.5rem; line-height: 1.6; opacity: 0.9;">
+                        Discover beautiful products handpicked just for you. Start shopping and see your orders here!
+                    </p>
+                    <a href="/products" class="btn btn-primary" style="background: linear-gradient(135deg, #D87093, #B8697D); color: white; padding: 1rem 2.5rem; font-size: 1.1rem; font-weight: 600; border-radius: 50px; box-shadow: 0 6px 20px rgba(216, 112, 147, 0.3); border: none; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 0.75rem;">
+                        <i class="fas fa-shopping-bag" style="font-size: 1.2rem;"></i> 
+                        <span>Start Shopping</span>
+                    </a>
+                </div>
+            </div>
+            
+            <style>
+                @keyframes float {
+                    0%, 100% { transform: translateY(0px); }
+                    50% { transform: translateY(-20px); }
+                }
+                
+                .no-orders a.btn-primary:hover {
+                    background: linear-gradient(135deg, #B8697D, #9d6b7c) !important;
+                    transform: translateY(-3px);
+                    box-shadow: 0 8px 25px rgba(216, 112, 147, 0.4) !important;
+                }
+            </style>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Review Modal -->
+<div id="reviewModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeReviewModal()">&times;</span>
+        <h2 style="color: #c99aab; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 0.5rem;">
+            <i class="fas fa-star" style="color: #e5b7c7;"></i> Write a Review
+        </h2>
+        <p id="reviewProductName" class="text-muted" style="text-align: center;"></p>
+        
+        <form id="reviewForm" onsubmit="submitReview(event)">
+            <input type="hidden" id="reviewProductId">
+            
+            <div class="rating-input mb-3">
+                <label>Your Rating: <span style="color: red;">*</span></label>
+                <div class="star-rating" id="starRating">
+                    <input type="radio" name="rating" value="5" id="star5">
+                    <label for="star5" title="5 stars">★</label>
+                    <input type="radio" name="rating" value="4" id="star4">
+                    <label for="star4" title="4 stars">★</label>
+                    <input type="radio" name="rating" value="3" id="star3">
+                    <label for="star3" title="3 stars">★</label>
+                    <input type="radio" name="rating" value="2" id="star2">
+                    <label for="star2" title="2 stars">★</label>
+                    <input type="radio" name="rating" value="1" id="star1">
+                    <label for="star1" title="1 star">★</label>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="reviewComment">Your Review:</label>
+                <div class="editor-toolbar">
+                    <button type="button" id="boldBtn" onclick="formatText('bold')" title="Bold">
+                        <i class="fas fa-bold"></i>
+                    </button>
+                    <button type="button" id="italicBtn" onclick="formatText('italic')" title="Italic">
+                        <i class="fas fa-italic"></i>
+                    </button>
+                    <button type="button" id="underlineBtn" onclick="formatText('underline')" title="Underline">
+                        <i class="fas fa-underline"></i>
+                    </button>
+                    <span class="toolbar-divider">|</span>
+                    <button type="button" id="ulBtn" onclick="formatText('insertUnorderedList')" title="Bullet List">
+                        <i class="fas fa-list-ul"></i>
+                    </button>
+                    <button type="button" id="olBtn" onclick="formatText('insertOrderedList')" title="Numbered List">
+                        <i class="fas fa-list-ol"></i>
+                    </button>
+                </div>
+                <div id="reviewComment" class="form-control editor-content" contenteditable="true" data-placeholder="Share your experience with this product..."></div>
+                <small class="text-muted">Maximum 1000 characters</small>
+            </div>
+            
+            <div class="mb-3">
+                <label for="reviewImages" style="color: #b97a97; font-weight: 500; margin-bottom: 10px; display: block;">
+                    <i class="fas fa-images" style="color: #e5b7c7;"></i> Add Images (Optional):
+                </label>
+                <input type="file" id="reviewImages" name="reviewImages" class="form-control" accept="image/*" multiple style="display: none;">
+                <label for="reviewImages" class="custom-file-upload" style="display: inline-block; padding: 12px 24px; background: white; color: #B8697D; border-radius: 12px; cursor: pointer; font-weight: 500; text-align: center; transition: all 0.3s ease; border: 2px solid #e5b7c7; box-shadow: 0 2px 8px rgba(229, 183, 199, 0.15);">
+                    <i class="fas fa-cloud-upload-alt" style="margin-right: 8px; color: #e5b7c7;"></i> Choose Images
+                </label>
+                <small class="text-muted" style="display: block; margin-top: 8px; color: #b97a97;">You can upload multiple images (max 5MB each)</small>
+                <div id="imagePreviewContainer" style="display: none; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px;">
+                    <!-- Image previews will appear here -->
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-paper-plane"></i> Submit Review
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+// Helper function to convert file to base64
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+        reader.readAsDataURL(file);
+    });
+}
+
+// Handle image upload preview
+document.addEventListener('DOMContentLoaded', function() {
+    const imageInput = document.getElementById('reviewImages');
+    if (imageInput) {
+        imageInput.addEventListener('change', async function(e) {
+            const files = Array.from(e.target.files);
+            const previewContainer = document.getElementById('imagePreviewContainer');
+            const uploadLabel = document.querySelector('label[for="reviewImages"].custom-file-upload');
+            
+            if (files.length === 0) {
+                previewContainer.style.display = 'none';
+                previewContainer.innerHTML = '';
+                uploadLabel.innerHTML = '<i class="fas fa-cloud-upload-alt" style="margin-right: 8px;"></i> Choose Images';
+                return;
+            }
+            
+            // Update button text with file count
+            uploadLabel.innerHTML = `<i class="fas fa-check-circle" style="margin-right: 8px;"></i> ${files.length} Image${files.length > 1 ? 's' : ''} Selected`;
+            
+            previewContainer.innerHTML = '';
+            previewContainer.style.display = 'flex';
+            
+            for (const file of files) {
+                // Validate file size (5MB max)
+                if (file.size > 5 * 1024 * 1024) {
+                    showNotification(`Image ${file.name} is too large. Max 5MB per image.`, 'error');
+                    continue;
+                }
+                
+                // Validate file type
+                if (!file.type.startsWith('image/')) {
+                    showNotification(`${file.name} is not a valid image file`, 'error');
+                    continue;
+                }
+                
+                try {
+                    const base64 = await fileToBase64(file);
+                    
+                    // Create preview element
+                    const previewDiv = document.createElement('div');
+                    previewDiv.style.cssText = 'position: relative; width: 100px; height: 100px; border-radius: 8px; overflow: hidden; border: 2px solid #e5b7c7;';
+                    
+                    const img = document.createElement('img');
+                    img.src = base64;
+                    img.style.cssText = 'width: 100%; height: 100%; object-fit: cover;';
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                    removeBtn.style.cssText = 'position: absolute; top: 2px; right: 2px; background: rgba(220, 53, 69, 0.9); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center;';
+                    removeBtn.onclick = function() {
+                        previewDiv.remove();
+                        if (previewContainer.children.length === 0) {
+                            previewContainer.style.display = 'none';
+                            imageInput.value = '';
+                            uploadLabel.innerHTML = '<i class="fas fa-cloud-upload-alt" style="margin-right: 8px; color: #e5b7c7;"></i> Choose Images';
+                        } else {
+                            // Update count after removing an image
+                            const remainingCount = previewContainer.children.length;
+                            uploadLabel.innerHTML = `<i class="fas fa-check-circle" style="margin-right: 8px;"></i> ${remainingCount} Image${remainingCount > 1 ? 's' : ''} Selected`;
+                        }
+                    };
+                    
+                    previewDiv.appendChild(img);
+                    previewDiv.appendChild(removeBtn);
+                    previewContainer.appendChild(previewDiv);
+                    
+                    // Store base64 data
+                    img.dataset.base64 = base64;
+                } catch (error) {
+                    showNotification('Error processing image file', 'error');
+                    console.error('File processing error:', error);
+                }
+            }
+        });
+    }
+});
+
+function openReviewModal(productId, productName) {
+    document.getElementById('reviewProductId').value = productId;
+    document.getElementById('reviewProductName').textContent = productName;
+    document.getElementById('reviewModal').style.display = 'block';
+    document.getElementById('reviewForm').reset();
+    document.getElementById('reviewComment').innerHTML = '';
+    // Clear image previews
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    previewContainer.innerHTML = '';
+    previewContainer.style.display = 'none';
+    // Reset the upload label
+    const uploadLabel = document.querySelector('label[for="reviewImages"].custom-file-upload');
+    if (uploadLabel) {
+        uploadLabel.innerHTML = '<i class="fas fa-cloud-upload-alt" style="margin-right: 8px; color: #e5b7c7;"></i> Choose Images';
+    }
+}
+
+function closeReviewModal() {
+    document.getElementById('reviewModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('reviewModal');
+    if (event.target == modal) {
+        closeReviewModal();
+    }
+}
+
+function formatText(command) {
+    document.execCommand(command, false, null);
+    document.getElementById('reviewComment').focus();
+    updateToolbarState();
+}
+
+function updateToolbarState() {
+    const commands = {
+        'boldBtn': 'bold',
+        'italicBtn': 'italic',
+        'underlineBtn': 'underline',
+        'ulBtn': 'insertUnorderedList',
+        'olBtn': 'insertOrderedList'
+    };
+    
+    for (const [btnId, cmd] of Object.entries(commands)) {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+            if (document.queryCommandState(cmd)) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        }
+    }
+}
+
+// Update toolbar state when user clicks or types in the editor
+document.addEventListener('DOMContentLoaded', function() {
+    const editor = document.getElementById('reviewComment');
+    if (editor) {
+        editor.addEventListener('keyup', updateToolbarState);
+        editor.addEventListener('mouseup', updateToolbarState);
+    }
+});
+
+async function submitReview(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const productId = document.getElementById('reviewProductId').value;
+    const rating = form.querySelector('input[name="rating"]:checked')?.value;
+    const commentDiv = document.getElementById('reviewComment');
+    const comment = commentDiv.innerHTML.trim();
+    
+    if (!rating) {
+        alert('⭐ Please rate out of 5 before submitting your review!');
+        // Focus on rating section
+        const ratingSection = form.querySelector('.rating-input');
+        if (ratingSection) {
+            ratingSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+    }
+    
+    // Check character count (strip HTML tags for count)
+    const textContent = commentDiv.textContent || commentDiv.innerText;
+    if (textContent.length > 1000) {
+        alert('Review comment must be 1000 characters or less');
+        return;
+    }
+    
+    // Collect uploaded images
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    const images = [];
+    if (previewContainer && previewContainer.children.length > 0) {
+        const imgElements = previewContainer.querySelectorAll('img[data-base64]');
+        imgElements.forEach(img => {
+            images.push(img.dataset.base64);
+        });
+    }
+    
+    try {
+        const response = await fetch('/api/reviews/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                rating: rating,
+                comment: comment,
+                images: images
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            alert('✅ Thank you for your review!');
+            closeReviewModal();
+            location.reload(); // Reload to show updated review status
+        } else {
+            alert('❌ ' + (result.message || 'Failed to submit review'));
+        }
+    } catch (error) {
+        console.error('Submit review error:', error);
+        alert('❌ Error submitting review. Please try again.');
+    }
+}
+</script>
+{% endblock %}

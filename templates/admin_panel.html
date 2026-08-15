@@ -1,0 +1,830 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - SheMart{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1 style="color: #c99aa6; margin-bottom: 0.5rem;">
+            <i class="fas fa-crown" style="color: #D87093;"></i>
+            Admin Dashboard
+        </h1>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Stats Overview -->
+    <div class="grid-3" style="margin-bottom: 2rem;">
+        <div class="card" style="border-left: 4px solid rgba(229, 189, 198, 0.6); background: rgba(255, 255, 255, 0.5);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: #7f8c8d; font-size: 0.9rem; margin-bottom: 0.5rem;">Total Products</div>
+                    <div id="totalProducts" style="font-size: 2rem; font-weight: 700; color: #c99aa6;">-</div>
+                </div>
+                <div style="font-size: 3rem; color: rgba(229, 189, 198, 0.3); opacity: 0.5;">
+                    <i class="fas fa-box"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="border-left: 4px solid rgba(218, 176, 186, 0.6); background: rgba(255, 255, 255, 0.5);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: #7f8c8d; font-size: 0.9rem; margin-bottom: 0.5rem;">Total Users</div>
+                    <div id="totalUsers" style="font-size: 2rem; font-weight: 700; color: #c99aa6;">-</div>
+                </div>
+                <div style="font-size: 3rem; color: rgba(218, 176, 186, 0.3); opacity: 0.5;">
+                    <i class="fas fa-users"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="border-left: 4px solid rgba(208, 164, 175, 0.6); background: rgba(255, 255, 255, 0.5);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: #7f8c8d; font-size: 0.9rem; margin-bottom: 0.5rem;">Total Orders</div>
+                    <div id="totalOrders" style="font-size: 2rem; font-weight: 700; color: #c99aa6;">-</div>
+                </div>
+                <div style="font-size: 3rem; color: rgba(208, 164, 175, 0.3); opacity: 0.5;">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="admin-tabs">
+            <button class="admin-tab active" data-tab="users">
+                <i class="fas fa-users"></i> User Management
+            </button>
+            <button class="admin-tab" data-tab="products">
+                <i class="fas fa-box"></i> Product Management
+            </button>
+            <button class="admin-tab" data-tab="audit">
+                <i class="fas fa-clipboard-list"></i> Audit Logs
+            </button>
+        </div>
+    </div>
+
+    <!-- User Management Tab -->
+    <div id="usersTab" class="admin-tab-content active">
+        <div class="card">
+            <div class="section-title">
+                <i class="fas fa-users"></i> User Management
+                <div style="margin-left: auto; display: flex; gap: 1rem; align-items: center;">
+                    <input type="text" id="userSearch" placeholder="Search users..." 
+                           style="padding: 0.5rem 1rem; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+            </div>
+            <div id="usersLoading" class="loading">Loading users...</div>
+            <div id="usersContent" style="display: none;">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Failed Logins</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Management Tab -->
+    <div id="productsTab" class="admin-tab-content">
+        <div class="card">
+            <div class="section-title">
+                <i class="fas fa-box"></i> Product Management
+                <div style="margin-left: auto; display: flex; gap: 1rem; align-items: center;">
+                    <input type="text" id="productSearch" placeholder="Search products..." 
+                           style="padding: 0.5rem 1rem; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+            </div>
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                <strong>Note:</strong> Admins can view and remove products but cannot create new listings. 
+                Only sellers can create products.
+            </div>
+            <div id="productsLoading" class="loading">Loading products...</div>
+            <div id="productsContent" style="display: none;">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Image</th>
+                                <th>Name</th>
+                                <th>Price</th>
+                                <th>Category</th>
+                                <th>Stock</th>
+                                <th>Seller</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit Logs Tab -->
+    <div id="auditTab" class="admin-tab-content">
+        <div class="card">
+            <div class="section-title">
+                <i class="fas fa-clipboard-list"></i> Audit Logs
+                <div style="margin-left: auto;">
+                    <button onclick="loadAuditLogs()" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+            <div id="auditLoading" class="loading">Loading audit logs...</div>
+            <div id="auditContent" style="display: none;">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Admin</th>
+                                <th>Action</th>
+                                <th>Target</th>
+                                <th>Details</th>
+                                <th>IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="auditPagination" style="margin-top: 1rem; text-align: center;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.admin-tabs {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 2px solid #e0e0e0;
+    padding: 0;
+    margin: 0;
+}
+
+.admin-tab {
+    padding: 1rem 1.5rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #9d8a8f;
+    transition: all 0.3s;
+}
+
+.admin-tab:hover {
+    color: #c99aa6;
+    background: rgba(252, 245, 248, 0.5);
+}
+
+.admin-tab.active {
+    color: #D87093;
+    border-bottom-color: #D87093;
+    background: #fff;
+}
+
+.admin-tab-content {
+    display: none;
+}
+
+.admin-tab-content.active {
+    display: block;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+.admin-table thead {
+    background: #f8f9fa;
+}
+
+.admin-table th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #7a6a6f;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.admin-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f0f0f0;
+    color: #7a6a6f;
+}
+
+.admin-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.badge-admin {
+    background: rgba(229, 189, 198, 0.3);
+    color: #a67c7c;
+    border: 1px solid rgba(229, 189, 198, 0.5);
+}
+
+.badge-seller {
+    background: rgba(176, 216, 230, 0.3);
+    color: #6fa8b8;
+    border: 1px solid rgba(176, 216, 230, 0.5);
+}
+
+.badge-customer {
+    background: rgba(248, 230, 235, 0.8);
+    color: #c99aa6;
+    border: 1px solid rgba(229, 189, 198, 0.4);
+}
+
+.badge-active {
+    background: rgba(144, 238, 144, 0.25);
+    color: #4a9d5f;
+    border: 1px solid rgba(144, 238, 144, 0.4);
+}
+
+.badge-locked {
+    background: rgba(255, 200, 150, 0.25);
+    color: #d89566;
+    border: 1px solid rgba(255, 200, 150, 0.4);
+}
+
+.badge-inactive {
+    background: rgba(255, 182, 193, 0.25);
+    color: #d4879c;
+    border: 1px solid rgba(255, 182, 193, 0.4);
+}
+
+.product-img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.action-btn {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin-right: 0.25rem;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.action-btn:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+}
+
+.btn-toggle-role {
+    background: rgba(176, 216, 230, 0.4);
+    color: #5a9eae;
+    border: 1px solid rgba(176, 216, 230, 0.6);
+}
+
+.btn-toggle-lock {
+    background: rgba(255, 200, 150, 0.4);
+    color: #d89566;
+    border: 1px solid rgba(255, 200, 150, 0.6);
+}
+
+.btn-delete {
+    background: rgba(255, 182, 193, 0.4);
+    color: #d4879c;
+    border: 1px solid rgba(255, 182, 193, 0.6);
+}
+
+.alert {
+    padding: 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.alert-info {
+    background: rgba(209, 236, 241, 0.6);
+    border-left: 4px solid rgba(176, 216, 230, 0.7);
+    color: #5a9eae;
+}
+
+.alert-danger {
+    background: rgba(248, 215, 218, 0.6);
+    border-left: 4px solid rgba(255, 182, 193, 0.7);
+    color: #d4879c;
+}
+
+.alert-success {
+    background: rgba(212, 237, 218, 0.6);
+    border-left: 4px solid rgba(144, 238, 144, 0.7);
+    color: #4a9d5f;
+}
+
+.loading {
+    text-align: center;
+    padding: 3rem;
+    color: #7f8c8d;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allUsers = [];
+let allProducts = [];
+let currentPage = 1;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadStats();
+    loadUsers();
+    
+    // Tab switching
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            const targetTab = this.dataset.tab;
+            
+            // Update tab buttons
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Update content
+            document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(targetTab + 'Tab').classList.add('active');
+            
+            // Load data for tab
+            if (targetTab === 'products' && allProducts.length === 0) {
+                loadProducts();
+            } else if (targetTab === 'audit') {
+                loadAuditLogs();
+            }
+        });
+    });
+    
+    // Search functionality
+    document.getElementById('userSearch').addEventListener('input', function() {
+        filterUsers(this.value);
+    });
+    
+    document.getElementById('productSearch').addEventListener('input', function() {
+        filterProducts(this.value);
+    });
+});
+
+async function loadStats() {
+    try {
+        const response = await fetch('/api/admin/stats');
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('totalProducts').textContent = result.stats.products || '0';
+            document.getElementById('totalUsers').textContent = result.stats.users || '0';
+            document.getElementById('totalOrders').textContent = result.stats.orders || '0';
+        }
+    } catch (error) {
+        console.error('Load stats error:', error);
+    }
+}
+
+async function loadUsers() {
+    try {
+        const response = await fetch('/api/admin/users');
+        const result = await response.json();
+        
+        if (result.success) {
+            allUsers = result.users;
+            displayUsers(allUsers);
+            document.getElementById('usersLoading').style.display = 'none';
+            document.getElementById('usersContent').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Load users error:', error);
+        document.getElementById('usersLoading').innerHTML = 
+            '<div class="alert alert-danger">Failed to load users</div>';
+    }
+}
+
+function displayUsers(users) {
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = '';
+    
+    users.forEach(user => {
+        const row = document.createElement('tr');
+        
+        const roleClass = user.user_role === 'admin' ? 'badge-admin' : 
+                         user.user_role === 'seller' ? 'badge-seller' : 'badge-customer';
+        const statusClass = user.account_locked ? 'badge-locked' : 'badge-active';
+        const statusText = user.account_locked ? 'Locked' : 'Active';
+        
+        const createdDate = new Date(user.created_at).toLocaleDateString();
+        
+        // Display failed login attempts
+        const failedAttempts = user.failed_login_attempts || 0;
+        const attemptsClass = failedAttempts >= 5 ? 'badge-locked' : 
+                              failedAttempts >= 3 ? 'badge-inactive' : 'badge-active';
+        const attemptsDisplay = failedAttempts > 0 ? 
+            `<span class="badge ${attemptsClass}">${failedAttempts}/5</span>` : 
+            `<span style="color: #95a5a6;">0</span>`;
+        
+        row.innerHTML = `
+            <td>${user.id}</td>
+            <td>${user.first_name} ${user.last_name}</td>
+            <td>${user.email}</td>
+            <td><span class="badge ${roleClass}">${user.user_role}</span></td>
+            <td><span class="badge ${statusClass}">${statusText}</span></td>
+            <td>${attemptsDisplay}</td>
+            <td>${createdDate}</td>
+            <td>
+                ${user.user_role !== 'admin' ? `
+                    <button class="action-btn btn-toggle-role" onclick="toggleUserRole(${user.id})" 
+                            title="Toggle Role">
+                        <i class="fas fa-exchange-alt"></i>
+                    </button>
+                    <button class="action-btn btn-toggle-lock" onclick="toggleUserLock(${user.id})" 
+                            title="${user.account_locked ? 'Unlock Account (resets failed login attempts)' : 'Lock Account'}">
+                        <i class="fas fa-${user.account_locked ? 'unlock' : 'lock'}"></i>
+                        ${user.account_locked ? ' Unlock' : ''}
+                    </button>
+                    <button class="action-btn btn-delete" onclick="deleteUser(${user.id})" 
+                            title="Delete User">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                ` : '<em style="color: #95a5a6;">Protected</em>'}
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function filterUsers(searchTerm) {
+    const filtered = allUsers.filter(user => 
+        user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.user_role.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    displayUsers(filtered);
+}
+
+async function toggleUserRole(userId) {
+    if (!confirm('Are you sure you want to toggle this user\'s role?')) return;
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}/toggle-role`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showNotification(result.message, 'success');
+            loadUsers();
+            loadStats();
+            // Refresh audit logs if on audit tab
+            refreshAuditIfActive();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Toggle role error:', error);
+        showNotification('Failed to toggle role', 'error');
+    }
+}
+
+async function toggleUserLock(userId) {
+    if (!confirm('Are you sure you want to toggle this user\'s lock status?')) return;
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}/toggle-lock`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showNotification(result.message, 'success');
+            loadUsers();
+            // Refresh audit logs if on audit tab
+            refreshAuditIfActive();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Toggle lock error:', error);
+        showNotification('Failed to toggle lock', 'error');
+    }
+}
+
+async function deleteUser(userId) {
+    if (!confirm('Are you sure you want to DELETE this user? This action cannot be undone!')) return;
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showNotification(result.message, 'success');
+            loadUsers();
+            loadStats();
+            // Refresh audit logs if on audit tab
+            refreshAuditIfActive();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Delete user error:', error);
+        showNotification('Failed to delete user', 'error');
+    }
+}
+
+async function loadProducts() {
+    try {
+        const response = await fetch('/api/admin/products');
+        const result = await response.json();
+        
+        if (result.success) {
+            allProducts = result.products;
+            displayProducts(allProducts);
+            document.getElementById('productsLoading').style.display = 'none';
+            document.getElementById('productsContent').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Load products error:', error);
+        document.getElementById('productsLoading').innerHTML = 
+            '<div class="alert alert-danger">Failed to load products</div>';
+    }
+}
+
+function displayProducts(products) {
+    const tbody = document.getElementById('productsTableBody');
+    tbody.innerHTML = '';
+    
+    products.forEach(product => {
+        const row = document.createElement('tr');
+        
+        const statusClass = product.is_active ? 'badge-active' : 'badge-inactive';
+        const statusText = product.is_active ? 'Active' : 'Inactive';
+        
+        row.innerHTML = `
+            <td>${product.id}</td>
+            <td><img src="${product.image_url || '/static/product_images/placeholder.jpg'}" 
+                     class="product-img" alt="${product.name}"></td>
+            <td>${product.name}</td>
+            <td>$${parseFloat(product.price).toFixed(2)}</td>
+            <td>${product.category}</td>
+            <td>${product.stock_quantity}</td>
+            <td>${product.seller_name || 'Unknown'}<br>
+                <small style="color: #7f8c8d;">${product.seller_email || ''}</small></td>
+            <td><span class="badge ${statusClass}">${statusText}</span></td>
+            <td>
+                <button class="action-btn btn-delete" onclick="deleteProduct(${product.id})" 
+                        title="Delete Product">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function filterProducts(searchTerm) {
+    const filtered = allProducts.filter(product => 
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (product.seller_name && product.seller_name.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+    displayProducts(filtered);
+}
+
+async function deleteProduct(productId) {
+    if (!confirm('Are you sure you want to DELETE this product? This action cannot be undone!')) return;
+    
+    try {
+        const response = await fetch(`/api/admin/products/${productId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showNotification(result.message, 'success');
+            loadProducts();
+            loadStats();
+            // Refresh audit logs if on audit tab
+            refreshAuditIfActive();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Delete product error:', error);
+        showNotification('Failed to delete product', 'error');
+    }
+}
+
+function refreshAuditIfActive() {
+    // Check if audit tab is currently active
+    const auditTab = document.getElementById('auditTab');
+    if (auditTab && auditTab.classList.contains('active')) {
+        // Small delay to ensure the audit log is written to DB
+        setTimeout(() => {
+            loadAuditLogs(currentPage);
+        }, 300);
+    }
+}
+
+async function loadAuditLogs(page = 1) {
+    try {
+        currentPage = page;  // Track current page
+        document.getElementById('auditLoading').style.display = 'block';
+        document.getElementById('auditContent').style.display = 'none';
+        
+        const response = await fetch(`/api/admin/audit-logs?page=${page}&per_page=50`);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayAuditLogs(result.logs);
+            displayPagination(result.pagination);
+            document.getElementById('auditLoading').style.display = 'none';
+            document.getElementById('auditContent').style.display = 'block';
+        } else {
+            throw new Error(result.message || 'Failed to load audit logs');
+        }
+    } catch (error) {
+        console.error('Load audit logs error:', error);
+        document.getElementById('auditLoading').innerHTML = 
+            '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Failed to load audit logs. ' + error.message + '</div>';
+        document.getElementById('auditLoading').style.display = 'block';
+        document.getElementById('auditContent').style.display = 'none';
+    }
+}
+
+function displayAuditLogs(logs) {
+    const tbody = document.getElementById('auditTableBody');
+    tbody.innerHTML = '';
+    
+    if (logs.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 3rem;">
+                    <div style="color: #7f8c8d;">
+                        <i class="fas fa-clipboard-list" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <div style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem;">No Audit Logs Yet</div>
+                        <div style="font-size: 0.9rem;">Audit logs will appear here as actions occur:</div>
+                        <ul style="list-style: none; padding: 0; margin-top: 0.5rem;">
+                            <li>• Customer orders</li>
+                            <li>• Product creation/updates/deletion</li>
+                            <li>• User role changes</li>
+                            <li>• Account locks/unlocks</li>
+                            <li>• User deletions</li>
+                        </ul>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    logs.forEach(log => {
+        const row = document.createElement('tr');
+        
+        const timestamp = new Date(log.timestamp).toLocaleString();
+        const details = log.details ? JSON.parse(log.details) : {};
+        const detailsStr = Object.entries(details).map(([k, v]) => `${k}: ${v}`).join(', ');
+        
+        // Determine badge color based on action type
+        let badgeClass = 'badge-seller';
+        if (log.action_type.includes('order')) {
+            badgeClass = 'badge-customer';
+        } else if (log.action_type.includes('product')) {
+            badgeClass = 'badge-active';
+        } else if (log.action_type.includes('user') || log.action_type.includes('lock')) {
+            badgeClass = 'badge-admin';
+        }
+        
+        row.innerHTML = `
+            <td style="white-space: nowrap;">${timestamp}</td>
+            <td>${log.admin_name || 'System'}<br>
+                <small style="color: #7f8c8d;">${log.admin_email || ''}</small></td>
+            <td><span class="badge ${badgeClass}">${log.action_type}</span></td>
+            <td>${log.target_type} #${log.target_id || 'N/A'}</td>
+            <td><small>${detailsStr || 'N/A'}</small></td>
+            <td><small>${log.ip_address || 'N/A'}</small></td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function displayPagination(pagination) {
+    const container = document.getElementById('auditPagination');
+    container.innerHTML = '';
+    
+    if (pagination.pages <= 1) return;
+    
+    const nav = document.createElement('div');
+    nav.style.cssText = 'display: flex; gap: 0.5rem; justify-content: center; align-items: center;';
+    
+    // Previous button
+    if (pagination.page > 1) {
+        const prev = document.createElement('button');
+        prev.className = 'btn btn-secondary btn-sm';
+        prev.innerHTML = '<i class="fas fa-chevron-left"></i>';
+        prev.onclick = () => loadAuditLogs(pagination.page - 1);
+        nav.appendChild(prev);
+    }
+    
+    // Page info
+    const info = document.createElement('span');
+    info.textContent = `Page ${pagination.page} of ${pagination.pages}`;
+    info.style.padding = '0 1rem';
+    nav.appendChild(info);
+    
+    // Next button
+    if (pagination.page < pagination.pages) {
+        const next = document.createElement('button');
+        next.className = 'btn btn-secondary btn-sm';
+        next.innerHTML = '<i class="fas fa-chevron-right"></i>';
+        next.onclick = () => loadAuditLogs(pagination.page + 1);
+        nav.appendChild(next);
+    }
+    
+    container.appendChild(nav);
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type}`;
+    notification.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+        ${message}
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

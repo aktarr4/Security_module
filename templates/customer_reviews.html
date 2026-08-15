@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+
+{% block title %}My Reviews - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .reviews-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: #FAF0F3;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(216, 112, 147, 0.1);
+    }
+
+    .page-header h1 {
+        color: #c99aa6;
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+    .review-card {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        border: 2px solid rgba(229, 183, 199, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .review-card:hover {
+        box-shadow: 0 4px 20px rgba(216, 112, 147, 0.15);
+        border-color: rgba(216, 112, 147, 0.3);
+        transform: translateY(-2px);
+    }
+
+    .review-header {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .product-thumb {
+        width: 100px;
+        height: 100px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid rgba(229, 183, 199, 0.4);
+    }
+
+    .product-info {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .product-name {
+        color: #D87093;
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin: 0 0 0.5rem 0;
+    }
+
+    .review-date {
+        color: #B8697D;
+        font-size: 0.9rem;
+    }
+
+    .star-display {
+        color: #f39c12;
+        font-size: 1.2rem;
+    }
+
+    .review-content {
+        margin: 1.5rem 0;
+        padding: 1rem;
+        background: rgba(255, 240, 245, 0.3);
+        border-radius: 8px;
+        border-left: 4px solid rgba(216, 112, 147, 0.5);
+    }
+
+    .review-actions {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 0.6rem 1.5rem;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #D87093, #B8697D);
+        color: white;
+        box-shadow: 0 4px 12px rgba(216, 112, 147, 0.3);
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, #B8697D, #9d6b7c);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(216, 112, 147, 0.4);
+    }
+
+    .btn-outline {
+        background: transparent;
+        color: #D87093;
+        border: 2px solid rgba(216, 112, 147, 0.5);
+    }
+
+    .btn-outline:hover {
+        background: rgba(216, 112, 147, 0.1);
+        border-color: #D87093;
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    }
+
+    .btn-danger:hover {
+        background: linear-gradient(135deg, #c82333, #bd2130);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(220, 53, 69, 0.4);
+    }
+
+    .no-reviews {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+
+    .no-reviews-icon {
+        font-size: 5rem;
+        margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, #e5bdc6, #dab0ba, #d0a4af);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .verified-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        padding: 0.3rem 0.8rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-left: 0.5rem;
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: 5% auto;
+        padding: 2rem;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        line-height: 20px;
+    }
+
+    .close:hover,
+    .close:focus {
+        color: #000;
+    }
+
+    .star-rating {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        font-size: 2rem;
+    }
+
+    .star-rating input {
+        display: none;
+    }
+
+    .star-rating label {
+        color: #ddd;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .star-rating input:checked ~ label,
+    .star-rating label:hover,
+    .star-rating label:hover ~ label {
+        color: #f39c12;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-family: inherit;
+        transition: border-color 0.3s;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: #D87093;
+    }
+
+    .editor-content {
+        min-height: 120px;
+        max-height: 300px;
+        overflow-y: auto;
+        text-align: left;
+    }
+
+    .editor-content:empty:before {
+        content: attr(data-placeholder);
+        color: #aaa;
+    }
+
+    .mb-3 {
+        margin-bottom: 1rem;
+    }
+
+    label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #2c3e50;
+    }
+
+    .text-muted {
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+
+    @media (max-width: 768px) {
+        .review-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .review-actions {
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reviews-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-star"></i> My Reviews</h1>
+        <a href="/customer/dashboard" class="btn">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div id="reviewsList">
+        <div style="text-align: center; padding: 2rem;">
+            <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #D87093;"></i>
+            <p style="color: #B8697D; margin-top: 1rem;">Loading your reviews...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Review Modal -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeEditModal()">&times;</span>
+        <h2 style="color: #c99aab; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 0.5rem;">
+            <i class="fas fa-edit" style="color: #e5b7c7;"></i> Edit Your Review
+        </h2>
+        <p id="editProductName" class="text-muted" style="text-align: center;"></p>
+
+        <form id="editForm" onsubmit="submitEdit(event)">
+            <input type="hidden" id="editReviewId">
+
+            <div class="mb-3">
+                <label>Your Rating: <span style="color: red;">*</span></label>
+                <div class="star-rating">
+                    <input type="radio" name="editRating" value="5" id="editStar5">
+                    <label for="editStar5" title="5 stars">★</label>
+                    <input type="radio" name="editRating" value="4" id="editStar4">
+                    <label for="editStar4" title="4 stars">★</label>
+                    <input type="radio" name="editRating" value="3" id="editStar3">
+                    <label for="editStar3" title="3 stars">★</label>
+                    <input type="radio" name="editRating" value="2" id="editStar2">
+                    <label for="editStar2" title="2 stars">★</label>
+                    <input type="radio" name="editRating" value="1" id="editStar1">
+                    <label for="editStar1" title="1 star">★</label>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="editComment">Your Review:</label>
+                <div id="editComment" class="form-control editor-content" contenteditable="true" data-placeholder="Share your experience with this product..."></div>
+                <small class="text-muted">Optional - Maximum 1000 characters</small>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-save"></i> Update Review
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+// Load all reviews
+async function loadReviews() {
+    try {
+        const response = await fetch('/api/customer/reviews');
+        const result = await response.json();
+
+        if (result.success) {
+            displayReviews(result.reviews);
+        } else {
+            document.getElementById('reviewsList').innerHTML = `
+                <div class="no-reviews">
+                    <div class="no-reviews-icon">😔</div>
+                    <h3 style="color: #B8697D;">Error loading reviews</h3>
+                    <p style="color: #9d6b7c;">${result.message || 'Please try again later'}</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Load reviews error:', error);
+        document.getElementById('reviewsList').innerHTML = `
+            <div class="no-reviews">
+                <div class="no-reviews-icon">😔</div>
+                <h3 style="color: #B8697D;">Error loading reviews</h3>
+                <p style="color: #9d6b7c;">Please try again later</p>
+            </div>
+        `;
+    }
+}
+
+function displayReviews(reviews) {
+    const container = document.getElementById('reviewsList');
+
+    if (reviews.length === 0) {
+        container.innerHTML = `
+            <div class="no-reviews">
+                <div class="no-reviews-icon">📝</div>
+                <h3 style="color: #B8697D;">No Reviews Yet</h3>
+                <p style="color: #9d6b7c;">You haven't written any reviews yet. Purchase and review products to see them here!</p>
+                <a href="/products" class="btn btn-primary" style="margin-top: 1rem;">
+                    <i class="fas fa-shopping-bag"></i> Browse Products
+                </a>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = reviews.map(review => {
+        const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+        const verifiedBadge = review.is_verified_purchase ? 
+            '<span class="verified-badge"><i class="fas fa-check-circle"></i> Verified Purchase</span>' : '';
+
+        return `
+            <div class="review-card">
+                <div class="review-header">
+                    <img src="${review.product_image || '/static/product_images/placeholder.png'}" 
+                         alt="${review.product_name}" class="product-thumb">
+                    <div class="product-info">
+                        <h3 class="product-name">${review.product_name}</h3>
+                        <div class="star-display">${stars}</div>
+                        <div class="review-date">
+                            <i class="far fa-calendar"></i> ${new Date(review.created_at).toLocaleDateString()}
+                            ${verifiedBadge}
+                        </div>
+                    </div>
+                </div>
+                ${review.comment ? `
+                    <div class="review-content">
+                        ${review.comment}
+                    </div>
+                ` : ''}
+                <div class="review-actions">
+                    <a href="/product/${review.product_id}" class="btn btn-outline">
+                        <i class="fas fa-eye"></i> View Product
+                    </a>
+                    <button onclick="openEditModal(${review.id}, '${review.product_name.replace(/'/g, "\\'")}', ${review.rating}, \`${review.comment || ''}\`)" 
+                            class="btn btn-primary">
+                        <i class="fas fa-edit"></i> Edit Review
+                    </button>
+                    <button onclick="deleteReview(${review.id})" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Delete Review
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function openEditModal(reviewId, productName, rating, comment) {
+    document.getElementById('editReviewId').value = reviewId;
+    document.getElementById('editProductName').textContent = productName;
+    document.getElementById('editComment').innerHTML = comment;
+    
+    // Set rating
+    const ratingInput = document.querySelector(`input[name="editRating"][value="${rating}"]`);
+    if (ratingInput) {
+        ratingInput.checked = true;
+    }
+    
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+async function submitEdit(event) {
+    event.preventDefault();
+    
+    const reviewId = document.getElementById('editReviewId').value;
+    const rating = document.querySelector('input[name="editRating"]:checked')?.value;
+    const commentDiv = document.getElementById('editComment');
+    const comment = commentDiv.innerHTML.trim();
+    
+    if (!rating) {
+        alert('⭐ Please rate out of 5 before submitting your review!');
+        return;
+    }
+    
+    const textContent = commentDiv.textContent || commentDiv.innerText;
+    if (textContent.length > 1000) {
+        alert('Review comment must be 1000 characters or less');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/reviews/update/${reviewId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                rating: parseInt(rating),
+                comment: comment
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            alert('✅ Review updated successfully!');
+            closeEditModal();
+            loadReviews(); // Reload reviews
+        } else {
+            alert('❌ ' + (result.message || 'Failed to update review'));
+        }
+    } catch (error) {
+        console.error('Update review error:', error);
+        alert('❌ Error updating review. Please try again.');
+    }
+}
+
+async function deleteReview(reviewId) {
+    if (!confirm('Are you sure you want to delete this review? This action cannot be undone.')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/reviews/delete/${reviewId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            alert('✅ Review deleted successfully!');
+            loadReviews(); // Reload reviews
+        } else {
+            alert('❌ ' + (result.message || 'Failed to delete review'));
+        }
+    } catch (error) {
+        console.error('Delete review error:', error);
+        alert('❌ Error deleting review. Please try again.');
+    }
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('editModal');
+    if (event.target == modal) {
+        closeEditModal();
+    }
+}
+
+// Load reviews when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadReviews();
+});
+</script>
+{% endblock %}

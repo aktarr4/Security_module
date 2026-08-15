@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}My Wishlist - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #fff5f8, #ffe8f0);
+        min-height: 100vh;
+    }
+    
+    .page-header {
+        background: linear-gradient(135deg, rgba(255, 240, 245, 0.8), rgba(255, 245, 250, 0.8));
+        padding: 2rem 0;
+        border-bottom: 2px solid rgba(229, 183, 199, 0.3);
+    }
+    
+    .page-header h1 {
+        color: #c99aab !important;
+        text-align: left;
+    }
+    
+    .security-badge {
+        background: linear-gradient(135deg, rgba(232, 183, 199, 0.3), rgba(229, 189, 206, 0.3));
+        color: #B8697D;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        border: 2px solid rgba(216, 112, 147, 0.2);
+        box-shadow: 0 2px 8px rgba(216, 112, 147, 0.1);
+    }
+    
+    .security-badge i {
+        color: #e5b7c7;
+    }
+    
+    .container {
+        background: transparent;
+    }
+    
+    .card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 250, 252, 0.8));
+        border: 2px solid rgba(229, 183, 199, 0.3);
+        box-shadow: 0 4px 20px rgba(216, 112, 147, 0.15);
+    }
+    
+    .item-image img {
+        border: 2px solid #E5B7C7 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1 style="color: #c99aab; margin-bottom: 0.5rem; font-size: 1.8rem;">
+            <i class="fas fa-heart" style="font-size: 1.8rem;"></i>
+            My Wishlist
+        </h1>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card">
+        
+        <div id="wishlistContent">
+            <div id="loadingSpinner" class="loading">
+                <div><i class="fas fa-spinner fa-spin"></i></div>
+                <p>Loading your wishlist...</p>
+            </div>
+        </div>
+        
+        <div id="emptyWishlist" style="display: none;" class="text-center">
+            <div style="padding: 3rem;">
+                <i class="fas fa-heart" style="font-size: 4rem; color: #E5B7C7; margin-bottom: 1rem;"></i>
+                <h3 style="color: #D87093; margin-bottom: 1rem;">Your wishlist is empty</h3>
+                <p style="color: #B8697D; margin-bottom: 2rem;">Add your favorite items to your wishlist!</p>
+                <a href="/products" class="btn btn-primary btn-large" style="background: #c99aab; border: none; box-shadow: 0 4px 15px rgba(201, 154, 171, 0.3); color: white;">
+                    <i class="fas fa-shopping-bag"></i> Browse Products
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', loadWishlist);
+
+async function loadWishlist() {
+    try {
+        const response = await fetch('/api/wishlist/get');
+        const result = await response.json();
+        
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        if (loadingSpinner) {
+            loadingSpinner.style.display = 'none';
+        }
+        
+        if (result.success && result.items && result.items.length > 0) {
+            displayWishlistItems(result.items);
+        } else {
+            const emptyWishlist = document.getElementById('emptyWishlist');
+            if (emptyWishlist) {
+                emptyWishlist.style.display = 'block';
+            }
+        }
+    } catch (error) {
+        console.error('Load wishlist error:', error);
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        if (loadingSpinner) {
+            loadingSpinner.innerHTML = '<p style="color: #dc3545;">Error loading wishlist</p>';
+        }
+    }
+}
+
+function displayWishlistItems(items) {
+    const wishlistContent = document.getElementById('wishlistContent');
+    
+    wishlistContent.innerHTML = `
+        <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: linear-gradient(135deg, rgba(255, 240, 245, 0.6), rgba(255, 245, 250, 0.6)); border-radius: 12px; border: 2px solid rgba(229, 183, 199, 0.3);">
+            <h3 style="margin: 0; color: #D87093; font-weight: 600;">
+                <i class="fas fa-heart" style="color: #e5b7c7;"></i>
+                ${items.length} item(s) in your wishlist
+            </h3>
+        </div>
+    ` + items.map(item => `
+        <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #D87093; background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 240, 245, 0.9)); box-shadow: 0 4px 12px rgba(216, 112, 147, 0.15); transition: all 0.3s;">
+            <div style="display: flex; align-items: center; gap: 1.5rem; padding: 1rem;">
+                <div class="item-image">
+                    <img src="${item.image_url || '/static/product_images/placeholder.png'}" 
+                         alt="${item.name}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 12px; border: 2px solid #E5B7C7;">
+                </div>
+                
+                <div style="flex: 1;">
+                    <h4 style="margin: 0 0 0.5rem 0; color: #D87093; font-weight: 600;">${item.name}</h4>
+                    <p style="margin: 0; color: #B8697D; font-size: 0.9rem;">${item.description || 'No description available'}</p>
+                    <p style="margin: 0.5rem 0 0 0; font-weight: 700; color: #D87093; font-size: 1.2rem;">$${parseFloat(item.price).toFixed(2)}</p>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <button onclick="addToCart(${item.product_id})" class="btn btn-primary" style="white-space: nowrap; background: linear-gradient(135deg, #D87093, #B8697D); border: none; box-shadow: 0 4px 15px rgba(216, 112, 147, 0.3);">
+                        <i class="fas fa-shopping-cart"></i> Add to Cart
+                    </button>
+                    <button onclick="removeFromWishlist(${item.product_id})" class="btn btn-danger" style="background: linear-gradient(135deg, #e5b7c7, #d8a7b7); border: none; color: white;">
+                        <i class="fas fa-trash"></i> Remove
+                    </button>
+                    <a href="/product/${item.product_id}" class="btn btn-secondary" style="background: linear-gradient(135deg, rgba(229, 189, 198, 0.3), rgba(218, 176, 186, 0.3)); color: #B8697D; border: 2px solid rgba(216, 112, 147, 0.4);">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function removeFromWishlist(productId) {
+    try {
+        const response = await fetch('/api/wishlist/remove', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            loadWishlist();
+        } else {
+            alert('Remove failed: ' + (result.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Remove from wishlist error:', error);
+        alert('Remove failed. Please try again.');
+    }
+}
+
+async function addToCart(productId) {
+    try {
+        const response = await fetch('/api/cart/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: 1
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            alert('Added to cart! 🛒');
+            // Update cart count in navbar
+            if (window.updateCartCount) {
+                window.updateCartCount();
+            }
+        } else {
+            alert('Add to cart failed: ' + (result.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Add to cart error:', error);
+        alert('Add to cart failed. Please try again.');
+    }
+}
+</script>
+{% endblock %}

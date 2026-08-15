@@ -1,0 +1,757 @@
+{% extends "base.html" %}
+
+{% block title %}Register - SheMart{% endblock %}
+
+{% block content %}
+
+<div class="page-header" style="background: linear-gradient(135deg, #f7e6ee 0%, #e5b7c7 100%); border-radius: 16px; box-shadow: 0 4px 24px rgba(229,183,199,0.10);">
+    <div class="container">
+        <h1 style="color: #b97a97; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin-bottom: 0.5rem; font-size: 2.2rem;">
+            <i class="fas fa-user-plus" style="color: #e5b7c7;"></i>
+            Join SheMart Today
+        </h1>
+        <p style="color: #b97a97; font-size: 1.1rem; font-weight: 500;">Create your account and start shopping with style!</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="auth-container">
+        <div class="card" style="background: rgba(255,255,255,0.85); border-radius: 18px; box-shadow: 0 8px 32px rgba(229,183,199,0.13);">
+            <form id="registerForm" method="POST" onsubmit="handleRegister(event)">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="first_name" style="color: #b97a97;"><i class="fas fa-user"></i> First Name</label>
+                        <input type="text" id="first_name" name="first_name" required 
+                                                       placeholder="Enter first name"
+                               autocomplete="given-name"
+                               data-minlength="2" maxlength="50" style="border: 2px solid #e5b7c7;">
+                        <div class="error-message" id="firstNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="last_name" style="color: #b97a97;"><i class="fas fa-user"></i> Last Name</label>
+                        <input type="text" id="last_name" name="last_name" required 
+                                                       placeholder="Enter last name"
+                               autocomplete="family-name"
+                               data-minlength="2" maxlength="50" style="border: 2px solid #e5b7c7;">
+                        <div class="error-message" id="lastNameError"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="email" style="color: #b97a97;"><i class="fas fa-envelope"></i> Email Address</label>
+                    <input type="text" id="email" name="email" required 
+                           placeholder="Enter your email address"
+                           autocomplete="email" style="border: 2px solid #e5b7c7;">
+                    <div class="error-message" id="emailError"></div>
+                </div>
+                <div class="form-group">
+                    <label for="password" style="color: #b97a97;"><i class="fas fa-lock"></i> Password</label>
+                    <div style="position: relative;">
+                        <input type="password" id="password" name="password" required 
+                               placeholder="Create a strong password"
+                               autocomplete="new-password"
+                               minlength="8" maxlength="128"
+                               oninput="checkPasswordRequirements()" style="border: 2px solid #e5b7c7; padding-right: 3rem;">
+                        <button type="button" onclick="togglePasswordVisibility('password', 'togglePasswordIcon')" 
+                                style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #D87093; cursor: pointer; font-size: 0.95rem; padding: 0.5rem;">
+                            <i id="togglePasswordIcon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="password-requirements" id="passwordRequirements" style="background: #f7e6ee; border: 1px solid #e5b7c7; border-radius: 4px; padding: 1rem; margin-top: 0.5rem; font-size: 0.9rem;">
+                        <div class="requirement" id="req-length" style="margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem; color: #dc3545;">
+                            <i class="fas fa-times"></i> At least 8 characters
+                        </div>
+                        <div class="requirement" id="req-letter" style="margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem; color: #dc3545;">
+                            <i class="fas fa-times"></i> One letter
+                        </div>
+                        <div class="requirement" id="req-number" style="margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem; color: #dc3545;">
+                            <i class="fas fa-times"></i> One number
+                        </div>
+                    </div>
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword" style="color: #b97a97;"><i class="fas fa-lock"></i> Confirm Password</label>
+                    <div style="position: relative;">
+                        <input type="password" id="confirmPassword" name="confirmPassword" required 
+                               placeholder="Confirm your password"
+                               autocomplete="new-password" style="border: 2px solid #e5b7c7; padding-right: 3rem;">
+                        <button type="button" onclick="togglePasswordVisibility('confirmPassword', 'toggleConfirmPasswordIcon')" 
+                                style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #D87093; cursor: pointer; font-size: 0.95rem; padding: 0.5rem;">
+                            <i id="toggleConfirmPasswordIcon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="error-message" id="confirmPasswordError"></div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem;">
+                    <input type="checkbox" id="agreeTerms" name="agreeTerms" style="width: auto; margin: 0; accent-color: #e5b7c7;">
+                    <label for="agreeTerms" style="font-size: 0.9rem; color: #b97a97; margin: 0;">
+                        I agree to the Terms of Service and Privacy Policy.
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full btn-large auth-button" style="background: linear-gradient(135deg, #e5b7c7, #f7e6ee); color: #fff; box-shadow: 0 4px 15px rgba(229,183,199,0.18); transition: all 0.3s ease;">
+                    <i class="fas fa-user-plus"></i> Create SheMart Account
+                </button>
+            </form>
+            <div class="auth-links" style="text-align: center; margin-top: 1.5rem;">
+                <p style="color: #b97a97;">Already have an account? <a href="/login" style="color: #e5b7c7; text-decoration: underline; font-weight: 600; text-shadow: 0 0 8px rgba(229, 183, 199, 0.5); transition: all 0.3s ease;">Sign In</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Verification Modal -->
+<div id="verificationModal" class="verification-modal" style="display: none;">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-envelope-open-text"></i> Verify Your Email</h2>
+            <p>We've sent a 6-digit verification code to <strong id="userEmail"></strong></p>
+        </div>
+        
+        <div class="verification-code-display">
+            <div class="simulated-email-box">
+                <i class="fas fa-inbox"></i>
+                <p>Simulated Email (for demo purposes)</p>
+                <div class="verification-code-shown">
+                    <span>Your verification code is:</span>
+                    <div class="code-display" id="generatedCode">000000</div>
+                </div>
+                <small>In production, this would be sent to your email</small>
+            </div>
+        </div>
+        
+        <form id="verificationForm" onsubmit="verifyCode(event)">
+            <div class="form-group">
+                <label for="verificationCode">Enter 6-Digit Code</label>
+                <div class="code-input-container">
+                    <input type="text" id="code1" class="code-input" maxlength="1" pattern="\d" required>
+                    <input type="text" id="code6" class="code-input" maxlength="1" pattern="\d" required>
+                </div>
+                <div class="error-message" id="codeError"></div>
+            </div>
+            
+            <div class="verification-actions">
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-check-circle"></i> Verify & Complete Registration
+                </button>
+                <button type="button" class="btn btn-outline" onclick="resendCode()">
+                    <i class="fas fa-redo"></i> Resend Code
+                </button>
+            </div>
+        </form>
+        
+        <div class="verification-timer">
+            <i class="fas fa-clock"></i> Code expires in <span id="timer">5:00</span>
+        </div>
+    </div>
+</div>
+
+<style>
+.verification-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    position: relative;
+    background: white;
+    border-radius: 20px;
+    padding: 2.5rem;
+    max-width: 550px;
+    width: 90%;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.3);
+    animation: modalSlideIn 0.4s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50px) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(100px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(100px);
+    }
+}
+
+.modal-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.modal-header h2 {
+    color: #2c3e50;
+    margin: 0 0 0.5rem 0;
+    font-size: 1.8rem;
+}
+
+.modal-header h2 i {
+    color: #D87093;
+    margin-right: 0.5rem;
+}
+
+.modal-header p {
+    color: #7f8c8d;
+    margin: 0;
+}
+
+.modal-header strong {
+    color: #2c3e50;
+}
+
+.verification-code-display {
+    margin-bottom: 2rem;
+}
+
+.simulated-email-box {
+    background: linear-gradient(135deg, #fef5f7 0%, #fce4ec 100%);
+    border: 2px dashed #D87093;
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.simulated-email-box i {
+    font-size: 2.5rem;
+    color: #D87093;
+    margin-bottom: 0.5rem;
+}
+
+.simulated-email-box p {
+    color: #c9608a;
+    font-weight: 600;
+    margin: 0.5rem 0;
+    font-size: 0.9rem;
+}
+
+.verification-code-shown {
+    margin: 1rem 0;
+}
+
+.verification-code-shown span {
+    color: #7a6a6f;
+    font-size: 0.9rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.code-display {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #D87093;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 8px;
+    background: white;
+    padding: 1rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(216, 112, 147, 0.2);
+    user-select: all;
+}
+
+.simulated-email-box small {
+    color: #9d8a8f;
+    font-size: 0.75rem;
+    font-style: italic;
+}
+
+.code-input-container {
+    display: flex;
+    gap: 0.8rem;
+    justify-content: center;
+    margin: 1.5rem 0;
+}
+
+.code-input {
+    width: 55px;
+    height: 65px;
+    font-size: 2rem;
+    text-align: center;
+    border: 2px solid #dee2e6;
+    border-radius: 10px;
+    font-weight: 700;
+    color: #2c3e50;
+    transition: all 0.3s ease;
+    font-family: 'Courier New', monospace;
+}
+
+.code-input:focus {
+    outline: none;
+    border-color: #D87093;
+    box-shadow: 0 0 0 3px rgba(216, 112, 147, 0.2);
+    transform: scale(1.05);
+}
+
+.code-input.filled {
+    background: #f0f8ff;
+    border-color: #D87093;
+}
+
+.code-input.error {
+    border-color: #e74c3c;
+    animation: shake 0.5s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+.verification-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.verification-actions .btn-outline {
+    background: white;
+    color: #D87093;
+    border: 2px solid #D87093;
+}
+
+.verification-actions .btn-outline:hover {
+    background: #D87093;
+    color: white;
+}
+
+.verification-timer {
+    text-align: center;
+    margin-top: 1.5rem;
+    color: #7f8c8d;
+    font-size: 0.9rem;
+}
+
+.verification-timer i {
+    color: #D87093;
+}
+
+.verification-timer span {
+    font-weight: 700;
+    color: #2c3e50;
+}
+
+.custom-error-active {
+    color: #8B0000;
+    font-weight: 500;
+    font-size: 0.9em;
+    margin-top: 5px;
+    display: block;
+}
+
+.auth-button {
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+.auth-button:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+.auth-button:hover {
+    background: linear-gradient(135deg, #d8a4b5, #e5c5d3) !important;
+    box-shadow: 0 8px 25px rgba(229,183,199,0.45) !important;
+    transform: translateY(-5px) scale(1.02);
+    animation: buttonFloat 2s ease-in-out infinite;
+}
+
+.auth-button:active {
+    background: linear-gradient(135deg, #b8849b, #c99aab) !important;
+    box-shadow: 0 2px 8px rgba(229,183,199,0.3) !important;
+    transform: translateY(0) scale(0.98);
+    animation: none;
+}
+
+@keyframes buttonFloat {
+    0%, 100% { transform: translateY(-5px) scale(1.02); }
+    50% { transform: translateY(-8px) scale(1.02); }
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePasswordVisibility(inputId, iconId) {
+    const passwordInput = document.getElementById(inputId);
+    const toggleIcon = document.getElementById(iconId);
+    
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleIcon.classList.remove('fa-eye');
+        toggleIcon.classList.add('fa-eye-slash');
+    } else {
+        passwordInput.type = 'password';
+        toggleIcon.classList.remove('fa-eye-slash');
+        toggleIcon.classList.add('fa-eye');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Prevent spaces in first and last name fields
+    ['first_name', 'last_name'].forEach(function(name) {
+        const input = document.querySelector(`input[name="${name}"]`);
+        if (input) {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                }
+            });
+            input.addEventListener('input', function() {
+                input.value = input.value.replace(/\s+/g, '');
+            });
+        }
+    });
+    const form = document.getElementById('registerForm');
+    const passwordInput = form.querySelector('input[name="password"]');
+    passwordInput.addEventListener('input', function() {
+        const password = passwordInput.value;
+        const reqLength = document.getElementById('req-length');
+        const reqLetter = document.getElementById('req-letter');
+        const reqNumber = document.getElementById('req-number');
+        // Length
+        if (password.length >= 8) {
+            reqLength.style.color = '#28a745';
+            reqLength.querySelector('i').className = 'fas fa-check';
+        } else {
+            reqLength.style.color = '#dc3545';
+            reqLength.querySelector('i').className = 'fas fa-times';
+        }
+        // Letter
+        if (/[A-Za-z]/.test(password)) {
+            reqLetter.style.color = '#28a745';
+            reqLetter.querySelector('i').className = 'fas fa-check';
+        } else {
+            reqLetter.style.color = '#dc3545';
+            reqLetter.querySelector('i').className = 'fas fa-times';
+        }
+        // Number
+        if (/\d/.test(password)) {
+            reqNumber.style.color = '#28a745';
+            reqNumber.querySelector('i').className = 'fas fa-check';
+        } else {
+            reqNumber.style.color = '#dc3545';
+            reqNumber.querySelector('i').className = 'fas fa-times';
+        }
+    });
+    // Helper functions
+    function showError(input, message) {
+        let errorMsg = input.nextElementSibling;
+        if (!errorMsg || !errorMsg.classList.contains('custom-error')) {
+            errorMsg = document.createElement('span');
+            errorMsg.className = 'custom-error';
+            input.parentNode.insertBefore(errorMsg, input.nextSibling);
+        }
+        errorMsg.textContent = message;
+        errorMsg.classList.add('custom-error-active');
+        input.classList.add('shiny-red-border');
+        
+        // Auto-scroll to first error
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.focus();
+    }
+    function clearError(input) {
+        let errorMsg = input.nextElementSibling;
+        if (errorMsg && errorMsg.classList.contains('custom-error')) {
+            errorMsg.textContent = '';
+            errorMsg.classList.remove('custom-error-active');
+        }
+        input.classList.remove('shiny-red-border');
+    }
+    // Live error removal
+    const fields = [
+        { name: 'first_name', validate: v => v.trim().length >= 2 },
+        { name: 'last_name', validate: v => v.trim().length >= 2 },
+        { name: 'email', validate: v => /^\S+@\S+\.\S+$/.test(v) },
+        { name: 'password', validate: v => v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v) },
+        { name: 'confirmPassword', validate: v => v === form.querySelector('input[name="password"]').value }
+    ];
+    fields.forEach(f => {
+        const input = form.querySelector(`input[name="${f.name}"]`);
+        input.addEventListener('input', function() {
+            if (f.validate(input.value)) {
+                clearError(input);
+            }
+        });
+    });
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // First Name
+        const firstName = form.querySelector('input[name="first_name"]');
+        if (firstName.value.trim().length < 2) {
+            showError(firstName, 'Too short!');
+            return;
+        } else {
+            clearError(firstName);
+        }
+        // Last Name
+        const lastName = form.querySelector('input[name="last_name"]');
+        if (lastName.value.trim().length < 2) {
+            showError(lastName, 'Too short!');
+            return;
+        } else {
+            clearError(lastName);
+        }
+        // Email
+        const emailInput = form.querySelector('input[name="email"]');
+        if (!/^\S+@\S+\.\S+$/.test(emailInput.value)) {
+            showError(emailInput, 'Enter a valid email');
+            return;
+        } else {
+            clearError(emailInput);
+        }
+        // Password
+        const passwordInput = form.querySelector('input[name="password"]');
+        const password = passwordInput.value;
+        if (password.length < 8) {
+            showError(passwordInput, 'Password must be at least 8 characters!');
+            return;
+        } else if (!(/[A-Za-z]/.test(password) && /\d/.test(password))) {
+            showError(passwordInput, 'Password must contain a letter and a number!');
+            return;
+        } else {
+            clearError(passwordInput);
+        }
+        // Confirm Password
+        const confirmPassword = form.querySelector('input[name="confirmPassword"]');
+        if (confirmPassword.value !== password) {
+            showError(confirmPassword, 'Passwords do not match!');
+            return;
+        } else {
+            clearError(confirmPassword);
+        }
+        // Terms
+        const agreeTerms = form.querySelector('input[name="agreeTerms"]');
+        if (!agreeTerms.checked) {
+            showTermsWarning();
+            return;
+        }
+        
+        // Submit the form
+        submitRegistration(form);
+    });
+});
+
+async function submitRegistration(form) {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const formData = new FormData(form);
+    
+    // Show loading state
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Account...';
+    
+    try {
+        const response = await fetch('/api/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': formData.get('csrf_token')
+            },
+            body: JSON.stringify({
+                first_name: formData.get('first_name'),
+                last_name: formData.get('last_name'),
+                email: formData.get('email'),
+                password: formData.get('password')
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Redirect to verification page
+            window.location.href = '/verify-email';
+        } else {
+            // Show error
+            alert(result.message || 'Registration failed. Please try again.');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create SheMart Account';
+        }
+    } catch (error) {
+        console.error('Registration error:', error);
+        alert('Registration failed. Please try again.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create SheMart Account';
+    }
+}
+
+function showSuccessModal() {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(10px);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: fadeIn 0.3s ease;
+    `;
+
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        background: white;
+        border: 2px solid rgba(216, 112, 147, 0.3);
+        border-radius: 20px;
+        padding: 3rem 2.5rem;
+        max-width: 480px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        text-align: center;
+        animation: modalBounce 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        position: relative;
+    `;
+
+    modal.innerHTML = `
+        <div style="position: absolute; top: -40px; left: 50%; transform: translateX(-50%);">
+            <div style="background: linear-gradient(135deg, #D87093, #B8697D); border-radius: 50%; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(216, 112, 147, 0.4); border: 4px solid white;">
+                <i class="fas fa-check" style="color: white; font-size: 2.5rem;"></i>
+            </div>
+        </div>
+        <div style="margin-top: 3rem;">
+            <h2 style="color: #2c3e50; margin-bottom: 0.5rem; font-size: 2rem; font-weight: 700; font-family: 'Segoe UI', sans-serif; text-transform: uppercase;">
+                Congratulations!
+            </h2>
+            <p style="color: #5a6c7d; margin-bottom: 1.5rem; font-size: 1.1rem; line-height: 1.8;">
+                You are now a member of <strong style="background: linear-gradient(135deg, #D87093, #B8697D); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.1rem;">SheMart!</strong>
+            </p>
+            <p style="color: #D87093; font-size: 1rem; margin-bottom: 1rem; font-weight: 500;">
+                Get ready to explore amazing products!
+            </p>
+            <p style="color: #95a5a6; font-size: 0.9rem; margin: 0; font-style: italic;">
+                Redirecting you to login page...
+            </p>
+        </div>
+    `;
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    // Add animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalBounce {
+            0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+            50% { transform: scale(1.08) rotate(2deg); }
+            70% { transform: scale(0.95) rotate(-1deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // Redirect to login after 3 seconds
+    setTimeout(() => {
+        window.location.href = '/login';
+    }, 3000);
+}
+
+function showTermsWarning() {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(5px);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    `;
+
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        max-width: 450px;
+        width: 90%;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.3);
+        text-align: center;
+    `;
+
+    modal.innerHTML = `
+        <div style="color: #e5b7c7; font-size: 4rem; margin-bottom: 1rem;">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h2 style="color: #2c3e50; margin-bottom: 1rem; font-size: 1.5rem;">Terms & Conditions Required</h2>
+        <p style="color: #7f8c8d; margin-bottom: 2rem; font-size: 1rem;">
+            You must agree to the Terms of Service and Privacy Policy to continue with registration.
+        </p>
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <button onclick="this.closest('[style*=fixed]').remove()" 
+                    style="background: linear-gradient(135deg, #e5b7c7, #f7e6ee); color: #fff; padding: 0.75rem 2rem; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; font-size: 1rem;">
+                <i class="fas fa-check"></i> Got it
+            </button>
+        </div>
+    `;
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,604 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Profile - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding: 2rem;
+        background: rgba(254, 251, 252, 0.6);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(229, 189, 198, 0.12);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(229, 189, 198, 0.2);
+    }
+    
+    .profile-header h1 {
+        color: #c99aab;
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .profile-header h1 i {
+        color: #d4a5b3;
+    }
+    
+    .profile-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+    
+    .profile-card {
+        background: rgba(254, 251, 252, 0.7);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(229, 189, 198, 0.1);
+        padding: 2.5rem;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(229, 189, 198, 0.25);
+        transition: all 0.3s ease;
+    }
+    
+    .profile-card:hover {
+        box-shadow: 0 6px 30px rgba(229, 189, 198, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .profile-info {
+        text-align: center;
+        margin-bottom: 2rem;
+        padding-bottom: 2rem;
+        border-bottom: 1px solid rgba(229, 189, 198, 0.2);
+    }
+    
+    .avatar {
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, rgba(229, 189, 198, 0.3), rgba(212, 165, 179, 0.4));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        color: #c99aab;
+        margin: 0 auto 1.5rem;
+        border: 3px solid rgba(229, 189, 198, 0.3);
+        box-shadow: 0 4px 15px rgba(229, 189, 198, 0.15);
+    }
+    
+    .user-name {
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: #c99aab;
+        margin-bottom: 0.75rem;
+    }
+    
+    .user-email {
+        color: #b08a9a;
+        margin-bottom: 1.25rem;
+        font-size: 1rem;
+    }
+    
+    .role-badge {
+        background: rgba(229, 189, 198, 0.25);
+        color: #a57888;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: 1px solid rgba(229, 189, 198, 0.3);
+    }
+    
+    .role-seller {
+        background: rgba(201, 154, 171, 0.25);
+        color: #8b5d6f;
+        border-color: rgba(201, 154, 171, 0.35);
+    }
+    
+    .profile-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-item {
+        text-align: center;
+        padding: 1.25rem;
+        background: rgba(254, 247, 249, 0.6);
+        border-radius: 12px;
+        border: 1px solid rgba(229, 189, 198, 0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .stat-item:hover {
+        background: rgba(254, 247, 249, 0.9);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(229, 189, 198, 0.15);
+    }
+    
+    .stat-label {
+        display: block;
+        font-size: 0.85rem;
+        color: #b08a9a;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+    }
+    
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #a57888;
+    }
+    
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #c99aab;
+        margin-bottom: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .section-title i {
+        color: #d4a5b3;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.75rem;
+        font-weight: 500;
+        color: #a57888;
+        font-size: 0.95rem;
+    }
+    
+    .form-group input {
+        width: 100%;
+        padding: 0.9rem 1rem;
+        border: 2px solid rgba(229, 189, 198, 0.3);
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s;
+        background: rgba(255, 255, 255, 0.6);
+        color: #5a5a5a;
+    }
+    
+    .form-group input:focus {
+        outline: none;
+        border-color: #d4a5b3;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 0 3px rgba(229, 189, 198, 0.1);
+    }
+    
+    .form-group input.error {
+        border-color: #e89090;
+        background: rgba(255, 240, 240, 0.5);
+    }
+    
+    .error-message {
+        color: #d67676;
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+    }
+    
+    .btn-update {
+        width: 100%;
+        padding: 1rem;
+        background: linear-gradient(135deg, rgba(229, 189, 198, 0.6), rgba(212, 165, 179, 0.7));
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 4px 15px rgba(229, 189, 198, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    
+    .btn-update:hover {
+        background: linear-gradient(135deg, rgba(212, 165, 179, 0.7), rgba(201, 154, 171, 0.8));
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(229, 189, 198, 0.3);
+    }
+    
+    .btn-update:active {
+        transform: translateY(0);
+    }
+    
+    .btn-update:disabled {
+        background: rgba(176, 138, 154, 0.5);
+        cursor: not-allowed;
+        transform: none;
+    }
+    
+    .security-notice {
+        background: rgba(254, 247, 249, 0.6);
+        border: 1px solid rgba(229, 189, 198, 0.25);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 2rem;
+        color: #a57888;
+        text-align: center;
+    }
+    
+    .password-section {
+        border-top: 1px solid rgba(229, 189, 198, 0.2);
+        padding-top: 2rem;
+        margin-top: 2rem;
+    }
+
+    @media (max-width: 768px) {
+        .profile-container {
+            grid-template-columns: 1fr;
+        }
+        
+        .profile-header {
+            flex-direction: column;
+            gap: 1rem;
+            text-align: center;
+        }
+        
+        .profile-stats {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <h1><i class="fas fa-user"></i> My Profile</h1>
+        <a href="/seller/dashboard" class="btn">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+    
+    <!-- Profile Container -->
+    <div class="profile-container">
+        <!-- Profile Information -->
+        <div class="profile-card">
+            <div class="section-title">
+                <i class="fas fa-info-circle"></i>
+                Profile Information
+            </div>
+            
+            <div class="profile-info">
+                <div class="avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="user-name" id="userName">{{ session.get('user_name', 'Loading...') }}</div>
+                <div class="user-email" id="userEmail">{{ user['email'] if user else 'Loading...' }}</div>
+                <span class="role-badge role-seller">Seller</span>
+            </div>
+            
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Member Since</span>
+                    <span class="stat-value">{{ user['created_at'][:10] if user and user['created_at'] else 'N/A' }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Account Status</span>
+                    <span class="stat-value">Active</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Edit Profile Form -->
+        <div class="profile-card">
+            <div class="section-title">
+                <i class="fas fa-edit"></i>
+                Edit Profile
+            </div>
+            
+            <form id="profileForm" onsubmit="handleUpdateProfile(event)">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" required 
+                           value="{{ session.get('user_name', '') }}"
+                           placeholder="Enter your full name"
+                           maxlength="100">
+                    <div class="error-message" id="nameError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" required 
+                           value="{{ user['email'] if user else '' }}"
+                           placeholder="Enter your email address">
+                    <div class="error-message" id="emailError"></div>
+                </div>
+                
+                <button type="submit" class="btn-update">
+                    <i class="fas fa-save"></i> Update Profile
+                </button>
+            </form>
+            
+            <!-- Change Password Section -->
+            <div class="password-section">
+                <div class="section-title">
+                    <i class="fas fa-lock"></i>
+                    Change Password
+                </div>
+                
+                <form id="passwordForm" onsubmit="handleChangePassword(event)">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="form-group">
+                        <label for="currentPassword">Current Password</label>
+                        <div style="position: relative;">
+                            <input type="password" id="currentPassword" name="currentPassword" required 
+                                   placeholder="Enter current password" style="padding-right: 3rem;">
+                            <button type="button" onclick="togglePasswordVisibility('currentPassword', 'toggleCurrentPasswordIcon')" 
+                                    style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #D87093; cursor: pointer; font-size: 0.95rem; padding: 0.5rem;">
+                                <i id="toggleCurrentPasswordIcon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="error-message" id="currentPasswordError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <div style="position: relative;">
+                            <input type="password" id="newPassword" name="newPassword" required 
+                                   placeholder="Enter new password" minlength="8" style="padding-right: 3rem;">
+                            <button type="button" onclick="togglePasswordVisibility('newPassword', 'toggleNewPasswordIcon')" 
+                                    style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #D87093; cursor: pointer; font-size: 0.95rem; padding: 0.5rem;">
+                                <i id="toggleNewPasswordIcon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="error-message" id="newPasswordError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm New Password</label>
+                        <div style="position: relative;">
+                            <input type="password" id="confirmPassword" name="confirmPassword" required 
+                                   placeholder="Confirm new password" style="padding-right: 3rem;">
+                            <button type="button" onclick="togglePasswordVisibility('confirmPassword', 'toggleConfirmPasswordIcon')" 
+                                    style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #D87093; cursor: pointer; font-size: 0.95rem; padding: 0.5rem;">
+                                <i id="toggleConfirmPasswordIcon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="error-message" id="confirmPasswordError"></div>
+                    </div>
+                    
+                    <button type="submit" class="btn-update">
+                        <i class="fas fa-lock"></i> Change Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Toggle password visibility
+function togglePasswordVisibility(inputId, iconId) {
+    const passwordInput = document.getElementById(inputId);
+    const toggleIcon = document.getElementById(iconId);
+    
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleIcon.classList.remove('fa-eye');
+        toggleIcon.classList.add('fa-eye-slash');
+    } else {
+        passwordInput.type = 'password';
+        toggleIcon.classList.remove('fa-eye-slash');
+        toggleIcon.classList.add('fa-eye');
+    }
+}
+
+// Handle profile update
+async function handleUpdateProfile(event) {
+    event.preventDefault();
+    
+    // Clear previous errors
+    clearErrors('profile');
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    // Basic validation
+    const name = formData.get('name').trim();
+    const email = formData.get('email').trim();
+    
+    let hasErrors = false;
+    
+    if (name.length < 2) {
+        showError('nameError', 'Name must be at least 2 characters');
+        hasErrors = true;
+    }
+    
+    if (!email || !email.includes('@')) {
+        showError('emailError', 'Please enter a valid email address');
+        hasErrors = true;
+    }
+    
+    if (hasErrors) return;
+    
+    // Disable button
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+    
+    try {
+        const response = await fetch('/api/profile/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': formData.get('csrf_token')
+            },
+            body: JSON.stringify({
+                name: name,
+                email: email
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('Profile updated successfully!', 'success');
+            
+            // Update displayed name
+            document.getElementById('userName').textContent = name;
+            document.getElementById('userEmail').textContent = email;
+        } else {
+            showError('emailError', result.message || 'Failed to update profile');
+        }
+    } catch (error) {
+        console.error('Profile update error:', error);
+        showError('emailError', 'Failed to update profile. Please try again.');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Profile';
+    }
+}
+
+// Handle password change
+async function handleChangePassword(event) {
+    event.preventDefault();
+    
+    // Clear previous errors
+    clearErrors('password');
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    // Validation
+    const currentPassword = formData.get('currentPassword');
+    const newPassword = formData.get('newPassword');
+    const confirmPassword = formData.get('confirmPassword');
+    
+    let hasErrors = false;
+    
+    if (!currentPassword) {
+        showError('currentPasswordError', 'Current password is required');
+        hasErrors = true;
+    }
+    
+    if (newPassword.length < 8) {
+        showError('newPasswordError', 'New password must be at least 8 characters');
+        hasErrors = true;
+    }
+    
+    if (newPassword !== confirmPassword) {
+        showError('confirmPasswordError', 'Passwords do not match');
+        hasErrors = true;
+    }
+    
+    if (hasErrors) return;
+    
+    // Disable button
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Changing...';
+    
+    try {
+        const response = await fetch('/api/profile/change-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': formData.get('csrf_token')
+            },
+            body: JSON.stringify({
+                currentPassword: currentPassword,
+                newPassword: newPassword
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('Password changed successfully!', 'success');
+            form.reset();
+        } else {
+            showError('currentPasswordError', result.message || 'Failed to change password');
+        }
+    } catch (error) {
+        console.error('Password change error:', error);
+        showError('currentPasswordError', 'Failed to change password. Please try again.');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-lock"></i> Change Password';
+    }
+}
+
+// Clear form errors
+function clearErrors(form) {
+    const prefix = form === 'password' ? ['currentPassword', 'newPassword', 'confirmPassword'] : ['name', 'email'];
+    prefix.forEach(field => {
+        const errorElement = document.getElementById(field + 'Error');
+        const inputElement = document.getElementById(field);
+        if (errorElement) errorElement.textContent = '';
+        if (inputElement) inputElement.classList.remove('error');
+    });
+}
+
+// Show form error
+function showError(elementId, message) {
+    const errorElement = document.getElementById(elementId);
+    const inputElement = document.getElementById(elementId.replace('Error', ''));
+    
+    if (errorElement) errorElement.textContent = message;
+    if (inputElement) inputElement.classList.add('error');
+}
+
+// Show temporary message
+function showMessage(message, type = 'info') {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `flash-message ${type}`;
+    messageDiv.textContent = message;
+    messageDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        padding: 1rem 1.5rem;
+        border-radius: 10px;
+        background: ${type === 'success' ? 'rgba(216, 112, 147, 0.15)' : type === 'error' ? '#dc3545' : '#17a2b8'};
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        color: ${type === 'success' ? '#9d5868' : 'white'};
+        border: 2px solid ${type === 'success' ? 'rgba(216, 112, 147, 0.3)' : type === 'error' ? '#dc3545' : '#17a2b8'};
+        max-width: 300px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        font-weight: 600;
+    `;
+    
+    document.body.appendChild(messageDiv);
+    
+    setTimeout(() => {
+        if (document.body.contains(messageDiv)) {
+            document.body.removeChild(messageDiv);
+        }
+    }, 3000);
+}
+</script>
+{% endblock %}

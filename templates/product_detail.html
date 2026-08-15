@@ -1,0 +1,1243 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - SheMart{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <a href="/products" class="back-btn mb-3">← Back to Products</a>
+
+    <div class="product-detail-card">
+        <div class="row g-4">
+            <div class="col-md-5">
+                {% if product.image_url %}
+                    <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-img">
+                {% else %}
+                    <div class="no-image">📷 No Image</div>
+                {% endif %}
+            </div>
+
+            <div class="col-md-7">
+                <h1>{{ product.name }}</h1>
+                <p class="price">${{ "%.2f"|format(product.price) }}</p>
+                
+                <div class="product-info-section">
+                    <p><strong>Category:</strong> {{ product.category }}</p>
+                    <p><strong>Stock:</strong> 
+                        {% if product.stock_quantity > 0 %}
+                            <span class="text-success">{{ product.stock_quantity }} available</span>
+                        {% else %}
+                            <span class="text-danger">Out of Stock</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>Description:</strong></p>
+                    <p>{{ product.description or "No description available." }}</p>
+                </div>
+
+                {% if session.get('user_id') %}
+                    {% if session.get('user_role') != 'admin' %}
+                        <div class="action-buttons mt-3">
+                            {% if product.stock_quantity > 0 %}
+                                <button onclick="addToCart({{ product.id }})" class="btn btn-primary btn-lg btn-add-cart"> 
+                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                </button>
+                            {% else %}
+                                <button class="btn btn-secondary btn-lg" disabled>Out of Stock</button>
+                            {% endif %}
+                            <button onclick="toggleWishlist({{ product.id }}, this)" class="btn btn-outline-danger btn-lg wishlist-btn-detail" data-product-id="{{ product.id }}">
+                                <i class="far fa-heart"></i> Add to Wishlist
+                            </button>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle"></i> Admins cannot purchase products. 
+                            <button onclick="showCreateCustomerModal()" class="alert-link-btn">
+                                <i class="fas fa-user-plus"></i> Create Customer Account
+                            </button>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <a href="/login" class="btn btn-primary btn-lg mt-3">Login to Purchase</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="product-detail-card mt-4">
+        <h2 class="mb-4" style="color: #c99aab; font-size: 1.8rem; font-weight: 600; display: flex; align-items: center; gap: 0.75rem;">
+            <i class="fas fa-heart" style="color: #ffb6d9;"></i> Customer Reviews
+        </h2>
+        
+        <div id="reviewStats" class="review-stats mb-4">
+            <div class="loading">Loading review statistics...</div>
+        </div>
+        
+        {% if session.get('user_id') and session.get('user_role') == 'customer' %}
+        <div class="review-form-section mb-4">
+            <h4>Write a Review</h4>
+            <form id="reviewForm" onsubmit="submitReview(event)">
+                <div class="rating-input mb-3">
+                    <label>Your Rating: <span style="color: red;">*</span></label>
+                    <div class="star-rating" id="starRating">
+                        <input type="radio" name="rating" value="5" id="star5">
+                        <label for="star5" title="5 stars">★</label>
+                        <input type="radio" name="rating" value="4" id="star4">
+                        <label for="star4" title="4 stars">★</label>
+                        <input type="radio" name="rating" value="3" id="star3">
+                        <label for="star3" title="3 stars">★</label>
+                        <input type="radio" name="rating" value="2" id="star2">
+                        <label for="star2" title="2 stars">★</label>
+                        <input type="radio" name="rating" value="1" id="star1">
+                        <label for="star1" title="1 star">★</label>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="reviewComment">Your Review:</label>
+                    <div class="editor-toolbar">
+                        <button type="button" onclick="formatText('bold')" title="Bold">
+                            <i class="fas fa-bold"></i>
+                        </button>
+                        <button type="button" onclick="formatText('italic')" title="Italic">
+                            <i class="fas fa-italic"></i>
+                        </button>
+                        <button type="button" onclick="formatText('underline')" title="Underline">
+                            <i class="fas fa-underline"></i>
+                        </button>
+                        <span class="toolbar-divider">|</span>
+                        <button type="button" onclick="formatText('insertUnorderedList')" title="Bullet List">
+                            <i class="fas fa-list-ul"></i>
+                        </button>
+                        <button type="button" onclick="formatText('insertOrderedList')" title="Numbered List">
+                            <i class="fas fa-list-ol"></i>
+                        </button>
+                    </div>
+                    <div id="reviewComment" class="form-control editor-content" contenteditable="true" placeholder="Share your experience with this product..."></div>
+                    <small class="text-muted">Optional - Maximum 1000 characters</small>
+                </div>
+                <div class="mb-3">
+                    <label for="reviewImages">Upload Images (Optional):</label>
+                    <input type="file" id="reviewImages" name="reviewImages" class="form-control" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" multiple>
+                    <small class="text-muted">You can upload up to 5 images (max 5MB each). Supported formats: JPEG, PNG, GIF, WebP</small>
+                    <div id="imagePreviewContainer" class="image-preview-container mt-2"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Submit Review
+                </button>
+            </form>
+        </div>
+        {% endif %}
+        
+        <div id="reviewsList">
+            <div class="loading">Loading reviews...</div>
+        </div>
+        
+        <div id="noReviews" style="display: none;" class="text-center py-4">
+            <i class="far fa-comments" style="font-size: 3rem; color: #bdc3c7;"></i>
+            <p style="color: #7f8c8d; margin-top: 1rem;">No reviews yet.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ... (CSS STYLES REMAINS UNCHANGED) ... */
+.container { max-width: 1200px; }
+.back-btn {
+    display: inline-block;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #e5b7c7, #f7e6ee);
+    color: white !important;
+    text-decoration: none;
+    border-radius: 25px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(229, 183, 199, 0.3);
+    border: none;
+    font-size: 1rem;
+}
+.back-btn:hover {
+    background: linear-gradient(135deg, #f7e6ee, #e5b7c7);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(229, 183, 199, 0.4);
+}
+.product-detail-card { 
+    background: white; 
+    padding: 40px; 
+    border-radius: 10px; 
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+}
+.row { 
+    display: flex; 
+    align-items: flex-start; 
+}
+.col-md-5 { 
+    flex: 0 0 40%; 
+    max-width: 40%; 
+}
+.col-md-7 { 
+    flex: 0 0 60%; 
+    max-width: 60%; 
+    padding-left: 30px; 
+}
+.product-img { 
+    width: 100%; 
+    max-height: 500px; 
+    object-fit: contain; 
+    border-radius: 10px; 
+    padding: 15px; 
+    background: #f8f9fa; 
+    display: block;
+}
+.no-image { 
+    width: 100%; 
+    height: 500px; 
+    background: #f5f5f5; 
+    border-radius: 10px; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 3rem; 
+}
+.price { 
+    font-size: 2rem; 
+    font-weight: bold; 
+    color: #8B3A62; 
+    margin: 15px 0; 
+}
+.product-info-section { 
+    margin: 20px 0; 
+    line-height: 1.8; 
+}
+.action-buttons {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+.action-buttons .btn {
+    flex: 1;
+    min-width: 200px;
+}
+.btn-outline-danger {
+    background: transparent;
+    color: #e74c3c;
+    border: 2px solid #e74c3c;
+}
+.btn-outline-danger:hover {
+    background: #e74c3c;
+    color: white;
+}
+.btn-outline-danger.active {
+    background: #e74c3c;
+    color: white;
+}
+.btn i {
+    margin-right: 8px;
+}
+h1 { 
+    font-size: 2rem; 
+    font-weight: bold; 
+    color: #333; 
+    margin-bottom: 10px;
+}
+
+/* Review Styles */
+.review-stats {
+    background: linear-gradient(135deg, #fef5f7 0%, #fce4ec 50%, #fef5f7 100%);
+    padding: 2rem;
+    border-radius: 20px;
+    border: 2px solid rgba(229, 183, 199, 0.3);
+    box-shadow: 0 4px 20px rgba(229, 183, 199, 0.15);
+}
+
+.stats-container {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 3rem;
+    align-items: center;
+}
+
+.average-rating {
+    text-align: center;
+}
+
+.rating-number {
+    font-size: 3.5rem;
+    font-weight: bold;
+    color: #d87093;
+    margin-bottom: 0.5rem;
+}
+
+.average-rating .stars {
+    color: #ffb6d9;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.total-reviews {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+}
+
+.rating-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.rating-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.rating-label {
+    min-width: 60px;
+    color: #7f8c8d;
+    font-size: 0.9rem;
+}
+
+.rating-label i {
+    color: #ffb6d9;
+}
+
+.rating-bar {
+    flex: 1;
+    height: 10px;
+    background: #fef5f7;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid rgba(229, 183, 199, 0.2);
+}
+
+.rating-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ffb6d9, #d87093);
+    transition: width 0.3s ease;
+}
+
+.rating-count {
+    min-width: 40px;
+    text-align: right;
+    color: #7f8c8d;
+    font-size: 0.9rem;
+}
+
+.review-form-section {
+    background: linear-gradient(135deg, #fef5f7 0%, #fce4ec 50%, #fef5f7 100%);
+    padding: 2rem;
+    border-radius: 20px;
+    margin-top: 2rem;
+    border: 2px solid rgba(229, 183, 199, 0.3);
+    box-shadow: 0 4px 20px rgba(229, 183, 199, 0.15);
+}
+
+.review-form-section h4 {
+    margin-bottom: 1.5rem;
+    color: #d87093;
+    font-weight: 600;
+}
+
+.star-rating {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    font-size: 2rem;
+}
+
+.star-rating input {
+    display: none;
+}
+
+.star-rating label {
+    color: #ddd;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.star-rating input:checked ~ label,
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+    color: #ffb6d9;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color 0.3s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #D87093;
+}
+
+.editor-toolbar {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    background: #f8f9fa;
+    border: 2px solid #ddd;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    align-items: center;
+}
+
+.editor-toolbar button {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+    color: #495057;
+    transition: all 0.2s;
+}
+
+.editor-toolbar button:hover {
+    background: #fef5f7;
+    border-color: #e5b7c7;
+    color: #d87093;
+}
+
+.editor-toolbar button:active {
+    background: #dee2e6;
+}
+
+.toolbar-divider {
+    color: #dee2e6;
+    margin: 0 0.5rem;
+}
+
+.editor-content {
+    min-height: 120px;
+    max-height: 300px;
+    overflow-y: auto;
+    border-radius: 0 0 8px 8px !important;
+    border-top: none !important;
+}
+
+.editor-content:empty:before {
+    content: attr(placeholder);
+    color: #6c757d;
+}
+
+.editor-content:focus {
+    outline: none;
+}
+
+.editor-content ul,
+.editor-content ol {
+    margin-left: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.editor-content li {
+    margin-bottom: 0.25rem;
+}
+
+.editor-content strong {
+    font-weight: 700;
+}
+
+.editor-content em {
+    font-style: italic;
+}
+
+.editor-content u {
+    text-decoration: underline;
+}
+
+.review-card {
+    background: rgba(255, 255, 255, 0.8);
+    border: 2px solid rgba(229, 183, 199, 0.25);
+    border-radius: 15px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(229, 183, 199, 0.1);
+}
+
+.review-card:hover {
+    box-shadow: 0 4px 15px rgba(229, 183, 199, 0.2);
+    border-color: rgba(229, 183, 199, 0.4);
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.review-author {
+    font-weight: 600;
+    color: #d87093;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.review-author i {
+    font-size: 1.5rem;
+    color: #ffb6d9;
+}
+
+.verified-badge {
+    background: linear-gradient(135deg, #e5b7c7, #f7e6ee);
+    color: white;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-left: 0.5rem;
+    box-shadow: 0 2px 8px rgba(229, 183, 199, 0.3);
+}
+
+.verified-badge i {
+    font-size: 0.75rem;
+}
+
+.review-rating {
+    color: #ffb6d9;
+    font-size: 1rem;
+}
+
+.review-date {
+    color: #95a5a6;
+    font-size: 0.85rem;
+}
+
+.review-comment {
+    color: #555;
+    line-height: 1.6;
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+/* Style formatted text in reviews */
+.review-comment b,
+.review-comment strong {
+    font-weight: 700;
+    color: #2c3e50;
+}
+
+.review-comment i,
+.review-comment em {
+    font-style: italic;
+}
+
+.review-comment u {
+    text-decoration: underline;
+}
+
+.review-comment ul,
+.review-comment ol {
+    margin: 0.5rem 0;
+    padding-left: 2rem;
+}
+
+.review-comment li {
+    margin: 0.25rem 0;
+}
+
+.review-comment p {
+    margin: 0.5rem 0;
+}
+
+.review-comment br {
+    display: block;
+    margin: 0.25rem 0;
+}
+
+.loading {
+    text-align: center;
+    color: #7f8c8d;
+    padding: 2rem;
+}
+
+.image-preview-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.image-preview-item {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    border: 2px solid #e5b7c7;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8f9fa;
+}
+
+.image-preview-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.image-preview-item .remove-image {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(220, 53, 69, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 25px;
+    height: 25px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+    transition: all 0.2s;
+}
+
+.image-preview-item .remove-image:hover {
+    background: rgba(220, 53, 69, 1);
+    transform: scale(1.1);
+}
+
+.review-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.review-images img {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid #e5b7c7;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.review-images img:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(229, 183, 199, 0.4);
+}
+
+.text-muted {
+    color: #7f8c8d;
+    font-size: 0.85rem;
+}
+
+.alert {
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    border-left: 4px solid;
+}
+
+.alert-info {
+    background-color: #f5e6ed;
+    color: #7d5265;
+    border-color: #d9a7bb;
+}
+
+.alert-link-btn {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.5rem 1.2rem;
+    background: rgba(255, 255, 255, 0.7);
+    color: #B8697D !important;
+    text-decoration: none;
+    border-radius: 8px;
+    border: 2px solid rgba(216, 112, 147, 0.3);
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(216, 112, 147, 0.15);
+    cursor: pointer;
+}
+
+.alert-link-btn:hover {
+    background: rgba(216, 112, 147, 0.1);
+    border-color: rgba(216, 112, 147, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(216, 112, 147, 0.25);
+    color: #D87093 !important;
+}
+
+.alert-link-btn i {
+    margin-right: 0.4rem;
+}
+
+.alert i {
+    margin-right: 0.5rem;
+}
+
+.mt-4 {
+    margin-top: 2rem;
+}
+
+.mb-3 {
+    margin-bottom: 1rem;
+}
+
+.mb-4 {
+    margin-bottom: 2rem;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #2c3e50;
+}
+
+@media (max-width: 768px) {
+    .stats-container {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+    
+    .review-header {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+@media (max-width: 768px) {
+    .col-md-5, .col-md-7 { 
+        flex: 0 0 100%; 
+        max-width: 100%; 
+        padding-left: 0; 
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadWishlistStatus();
+    loadReviewStats();
+    loadReviews();
+    setupImageUpload();
+});
+
+// Image upload handler
+function setupImageUpload() {
+    const imageInput = document.getElementById('reviewImages');
+    if (!imageInput) return;
+    
+    imageInput.addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        const previewContainer = document.getElementById('imagePreviewContainer');
+        
+        // Limit to 5 images
+        if (files.length > 5) {
+            if (window.sheMartApp && window.sheMartApp.showNotification) {
+                window.sheMartApp.showNotification('You can only upload up to 5 images', 'warning');
+            } else {
+                alert('You can only upload up to 5 images');
+            }
+            e.target.value = '';
+            return;
+        }
+        
+        // Validate file sizes and types
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+        
+        for (let file of files) {
+            if (file.size > maxSize) {
+                if (window.sheMartApp && window.sheMartApp.showNotification) {
+                    window.sheMartApp.showNotification(`${file.name} is too large. Maximum size is 5MB`, 'warning');
+                } else {
+                    alert(`${file.name} is too large. Maximum size is 5MB`);
+                }
+                e.target.value = '';
+                previewContainer.innerHTML = '';
+                return;
+            }
+            
+            if (!allowedTypes.includes(file.type)) {
+                if (window.sheMartApp && window.sheMartApp.showNotification) {
+                    window.sheMartApp.showNotification(`${file.name} is not a valid image type`, 'warning');
+                } else {
+                    alert(`${file.name} is not a valid image type`);
+                }
+                e.target.value = '';
+                previewContainer.innerHTML = '';
+                return;
+            }
+        }
+        
+        // Display previews
+        previewContainer.innerHTML = '';
+        files.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'image-preview-item';
+                previewItem.innerHTML = `
+                    <img src="${e.target.result}" alt="Preview ${index + 1}">
+                    <button type="button" class="remove-image" onclick="removePreviewImage(${index})" title="Remove image">
+                        ×
+                    </button>
+                `;
+                previewContainer.appendChild(previewItem);
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+}
+
+function removePreviewImage(index) {
+    const imageInput = document.getElementById('reviewImages');
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    
+    // Create a new FileList without the removed file
+    const dt = new DataTransfer();
+    const files = Array.from(imageInput.files);
+    files.forEach((file, i) => {
+        if (i !== index) {
+            dt.items.add(file);
+        }
+    });
+    imageInput.files = dt.files;
+    
+    // Remove preview
+    const previewItems = previewContainer.querySelectorAll('.image-preview-item');
+    if (previewItems[index]) {
+        previewItems[index].remove();
+    }
+}
+
+function addToCart(productId) {
+    // Check if user is a seller (Assuming this function is defined elsewhere)
+    if (isSellerAccount()) {
+        showRoleModal();
+        return;
+    }
+    
+    // NOTE: The button now has the class 'btn-add-cart' to be selected correctly.
+    const btn = document.querySelector('.btn-add-cart');
+    const originalText = btn ? btn.innerHTML : '';
+    
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+    }
+    
+    fetch('/api/cart/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({product_id: productId, quantity: 1})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update cart count
+            if (typeof loadCartCount === 'function') {
+                loadCartCount();
+            }
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-check"></i> Added to Cart!';
+                btn.style.background = 'linear-gradient(135deg, #e5b7c7, #d8a7b7)';
+                btn.style.color = 'white';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.background = '';
+                    btn.style.color = '';
+                    btn.disabled = false;
+                }, 2000);
+            }
+        } else {
+            // Error handling remains using custom notification
+            if (data.message && data.message.includes('login')) {
+                window.sheMartApp.showNotification('You have to login to purchase 💖', 'warning');
+            } else if (btn) {
+                btn.innerHTML = '<i class="fas fa-exclamation"></i> Error';
+                btn.style.background = 'linear-gradient(135deg, #dc3545, #c82333)';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.background = '';
+                    btn.disabled = false;
+                }, 2000);
+            }
+            // Fallback for unhandled non-login errors
+            if (!data.message.includes('login')) {
+                 window.sheMartApp.showNotification(data.message || 'Failed to add item to cart.', 'danger');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-exclamation"></i> Error';
+            btn.style.background = 'linear-gradient(135deg, #dc3545, #c82333)';
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+                btn.disabled = false;
+            }, 2000);
+        }
+        // ADDED: Use custom notification on fetch failure
+        window.sheMartApp.showNotification('A network error occurred. Please try again.', 'danger'); 
+    });
+}
+
+async function toggleWishlist(productId, button) {
+    const icon = button.querySelector('i');
+    const isInWishlist = icon.classList.contains('fas');
+    
+    try {
+        const endpoint = isInWishlist ? '/api/wishlist/remove' : '/api/wishlist/add';
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            if (isInWishlist) {
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                button.classList.remove('active');
+                button.innerHTML = '<i class="far fa-heart"></i> Add to Wishlist';
+                // ADDED: Use custom notification on success
+                window.sheMartApp.showNotification('Removed from Wishlist.', 'info'); 
+            } else {
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                button.classList.add('active');
+                button.innerHTML = '<i class="fas fa-heart"></i> Remove from Wishlist';
+                // ADDED: Use custom notification on success
+                window.sheMartApp.showNotification('Added to Wishlist! 💖', 'success'); 
+            }
+        } else {
+            // CHANGED: Replaced alert() with custom notification
+            window.sheMartApp.showNotification(result.message || 'Wishlist operation failed', 'danger');
+        }
+    } catch (error) {
+        console.error('Wishlist error:', error);
+        // CHANGED: Replaced alert() with custom notification
+        window.sheMartApp.showNotification('Error updating wishlist. Please try again.', 'danger');
+    }
+}
+
+async function loadWishlistStatus() {
+    try {
+        const response = await fetch('/api/wishlist/get');
+        const result = await response.json();
+        
+        if (result.success && result.items) {
+            const wishlistProductIds = result.items.map(item => item.product_id);
+            
+            document.querySelectorAll('.wishlist-btn-detail').forEach(button => {
+                const productId = parseInt(button.dataset.productId);
+                const icon = button.querySelector('i');
+                
+                if (wishlistProductIds.includes(productId)) {
+                    icon.classList.remove('far');
+                    icon.classList.add('fas');
+                    button.classList.add('active');
+                    button.innerHTML = '<i class="fas fa-heart"></i> Remove from Wishlist';
+                }
+            });
+        }
+    } catch (error) {
+        console.error('Error loading wishlist status:', error);
+    }
+}
+
+async function loadReviewStats() {
+    const productId = window.location.pathname.split('/').pop();
+    
+    try {
+        const response = await fetch(`/api/reviews/stats/${productId}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            const stats = result.stats;
+            const reviewStatsDiv = document.getElementById('reviewStats');
+            
+            if (stats.total_reviews === 0) {
+                reviewStatsDiv.innerHTML = '<p class="text-muted">No reviews yet</p>';
+                return;
+            }
+            
+            reviewStatsDiv.innerHTML = `
+                <div class="stats-container">
+                    <div class="average-rating">
+                        <div class="rating-number">${stats.average_rating}</div>
+                        <div class="stars">${renderStars(stats.average_rating)}</div>
+                        <div class="total-reviews">${stats.total_reviews} review${stats.total_reviews !== 1 ? 's' : ''}</div>
+                    </div>
+                    <div class="rating-breakdown">
+                        ${renderRatingBar(5, stats.five_star, stats.total_reviews)}
+                        ${renderRatingBar(4, stats.four_star, stats.total_reviews)}
+                        ${renderRatingBar(3, stats.three_star, stats.total_reviews)}
+                        ${renderRatingBar(2, stats.two_star, stats.total_reviews)}
+                        ${renderRatingBar(1, stats.one_star, stats.total_reviews)}
+                    </div>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Error loading review stats:', error);
+        document.getElementById('reviewStats').innerHTML = '<p class="text-danger">Error loading review statistics</p>';
+    }
+}
+
+function renderStars(rating) {
+    const fullStars = Math.floor(rating);
+    const hasHalfStar = rating % 1 >= 0.5;
+    let stars = '';
+    
+    for (let i = 0; i < fullStars; i++) {
+        stars += '<i class="fas fa-star"></i>';
+    }
+    if (hasHalfStar) {
+        stars += '<i class="fas fa-star-half-alt"></i>';
+    }
+    for (let i = Math.ceil(rating); i < 5; i++) {
+        stars += '<i class="far fa-star"></i>';
+    }
+    
+    return stars;
+}
+
+function renderRatingBar(stars, count, total) {
+    const percentage = total > 0 ? (count / total * 100) : 0;
+    
+    return `
+        <div class="rating-bar-row">
+            <span class="rating-label">${stars} <i class="fas fa-star"></i></span>
+            <div class="rating-bar">
+                <div class="rating-bar-fill" style="width: ${percentage}%"></div>
+            </div>
+            <span class="rating-count">${count}</span>
+        </div>
+    `;
+}
+
+async function loadReviews() {
+    const productId = window.location.pathname.split('/').pop();
+    
+    try {
+        const response = await fetch(`/api/reviews/${productId}`);
+        const result = await response.json();
+        
+        const reviewsList = document.getElementById('reviewsList');
+        const noReviews = document.getElementById('noReviews');
+        
+        if (result.success && result.reviews.length > 0) {
+            reviewsList.innerHTML = result.reviews.map(review => `
+                <div class="review-card">
+                    <div class="review-header">
+                        <div>
+                            <div class="review-author">
+                                <i class="fas fa-user-circle"></i>
+                                ${review.user_name}
+                                ${review.is_verified_purchase ? '<span class="verified-badge"><i class="fas fa-check-circle"></i> Verified Purchase</span>' : ''}
+                            </div>
+                            <div class="review-rating">${renderStars(review.rating)}</div>
+                        </div>
+                        <div class="review-date">${formatDate(review.created_at)}</div>
+                    </div>
+                    ${review.comment ? `<div class="review-comment">${review.comment}</div>` : ''}
+                    ${review.images && review.images.length > 0 ? `
+                        <div class="review-images">
+                            ${review.images.map(img => `
+                                <img src="${img}" alt="Review image" onclick="window.open('${img}', '_blank')" title="Click to view full size">
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+            
+            noReviews.style.display = 'none';
+        } else {
+            reviewsList.style.display = 'none';
+            noReviews.style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error loading reviews:', error);
+        document.getElementById('reviewsList').innerHTML = '<p class="text-danger">Error loading reviews</p>';
+    }
+}
+
+function formatText(command) {
+    document.execCommand(command, false, null);
+    document.getElementById('reviewComment').focus();
+}
+
+async function submitReview(event) {
+    event.preventDefault();
+    
+    console.log('=== SUBMIT REVIEW STARTED ===');
+    
+    const productId = window.location.pathname.split('/').pop();
+    const form = event.target;
+    const rating = form.querySelector('input[name="rating"]:checked')?.value;
+    const commentDiv = document.getElementById('reviewComment');
+    const comment = commentDiv.innerHTML.trim();
+    
+    console.log('Product ID:', productId);
+    console.log('Rating selected:', rating);
+    console.log('Comment HTML:', comment);
+    console.log('Comment text:', commentDiv.textContent);
+    
+    if (!rating) {
+        console.error('No rating selected');
+        // Show alert first
+        alert('⭐ Please rate out of 5 before submitting your review!');
+        
+        // Scroll to rating section
+        const ratingSection = document.querySelector('.rating-input');
+        if (ratingSection) {
+            ratingSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Add visual highlight to rating section
+            ratingSection.style.animation = 'shake 0.5s';
+            setTimeout(() => {
+                ratingSection.style.animation = '';
+            }, 500);
+        }
+        return;
+    }
+    
+    // Check character count (strip HTML tags for count)
+    const textContent = commentDiv.textContent || commentDiv.innerText;
+    if (textContent.length > 1000) {
+        if (window.sheMartApp && window.sheMartApp.showNotification) {
+            window.sheMartApp.showNotification('Review comment must be 1000 characters or less', 'warning');
+        } else {
+            alert('Review comment must be 1000 characters or less');
+        }
+        return;
+    }
+    
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn.innerHTML;
+    const originalBtnStyle = submitBtn.style.cssText;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+    submitBtn.style.background = 'linear-gradient(135deg, #c99aab, #b8859a)';
+    submitBtn.style.transform = 'scale(0.98)';
+    
+    try {
+        // Try to get CSRF token
+        let csrfToken = '';
+        if (typeof getCSRFToken === 'function') {
+            csrfToken = getCSRFToken();
+            console.log('CSRF Token from function:', csrfToken);
+        } else {
+            const metaTag = document.querySelector('meta[name="csrf-token"]');
+            if (metaTag) {
+                csrfToken = metaTag.getAttribute('content');
+                console.log('CSRF Token from meta:', csrfToken);
+            } else {
+                console.warn('No CSRF token found');
+            }
+        }
+        
+        // Prepare form data with files
+        const formData = new FormData();
+        formData.append('product_id', parseInt(productId));
+        formData.append('rating', parseInt(rating));
+        formData.append('comment', comment);
+        
+        // Add images if any
+        const imageInput = document.getElementById('reviewImages');
+        if (imageInput && imageInput.files.length > 0) {
+            for (let i = 0; i < imageInput.files.length; i++) {
+                formData.append('images', imageInput.files[i]);
+            }
+            console.log('Adding', imageInput.files.length, 'images to review');
+        }
+        
+        console.log('Sending to: /api/reviews/submit');
+        
+        const response = await fetch('/api/reviews/submit', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            body: formData
+        });
+        
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers);
+        
+        const result = await response.json();
+        console.log('Response result:', result);
+        
+        if (result.success) {
+            console.log('✅ Review submitted successfully!');
+            if (window.sheMartApp && window.sheMartApp.showNotification) {
+                window.sheMartApp.showNotification('✅ Thank you for your review!', 'success');
+            } else {
+                alert('Thank you for your review!');
+            }
+            form.reset();
+            commentDiv.innerHTML = '';
+            document.getElementById('imagePreviewContainer').innerHTML = '';
+            // Reload reviews and stats
+            if (typeof loadReviewStats === 'function') loadReviewStats();
+            if (typeof loadReviews === 'function') loadReviews();
+        } else {
+            console.error('❌ Review submission failed:', result.message);
+            if (window.sheMartApp && window.sheMartApp.showNotification) {
+                window.sheMartApp.showNotification('❌ ' + (result.message || 'Failed to submit review'), 'danger');
+            } else {
+                alert('Error: ' + (result.message || 'Failed to submit review'));
+            }
+        }
+    } catch (error) {
+        console.error('❌ Submit review error:', error);
+        if (window.sheMartApp && window.sheMartApp.showNotification) {
+            window.sheMartApp.showNotification('❌ Error submitting review. Please try again.', 'danger');
+        } else {
+            alert('Error submitting review. Please try again.');
+        }
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+        submitBtn.style.cssText = originalBtnStyle;
+        console.log('=== SUBMIT REVIEW ENDED ===');
+    }
+}
+
+function showCreateCustomerModal() {
+    const confirmed = confirm('You are currently logged in as an admin. To make purchases, you need to create a separate customer account.\n\nWould you like to go to the registration page to create a customer account?');
+    
+    if (confirmed) {
+        window.location.href = '/register';
+    }
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+    return date.toLocaleDateString('en-US', options);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        background: linear-gradient(135deg, rgba(255, 240, 245, 0.6), rgba(255, 245, 250, 0.6));
+        padding: 2rem 0;
+        border-bottom: 2px solid rgba(229, 183, 199, 0.3);
+    }
+    
+    .container {
+        background: transparent;
+    }
+    
+    .card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 250, 252, 0.7));
+        border: 2px solid rgba(229, 183, 199, 0.3);
+        box-shadow: 0 4px 20px rgba(216, 112, 147, 0.1);
+    }
+    
+    body {
+        background: linear-gradient(135deg, #fff5f8, #ffe8f0);
+        min-height: 100vh;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1 style="color: #c99aab; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 1rem; font-size: 1.8rem;">
+            <i class="fas fa-shopping-cart" style="font-size: 2rem;"></i>
+            <span>Your Shopping Cart</span>
+        </h1>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card">
+        
+        <div id="cartContent">
+            <div id="loadingSpinner" class="loading">
+                <div><i class="fas fa-spinner fa-spin"></i></div>
+                <p>Loading your cart...</p>
+            </div>
+        </div>
+        
+        <div id="cartSummary" class="card" style="display: none; margin-top: 2rem; background: linear-gradient(135deg, rgba(255, 245, 250, 0.4), rgba(255, 240, 245, 0.4)); border-left: 4px solid rgba(216, 112, 147, 0.3); box-shadow: 0 4px 15px rgba(216, 112, 147, 0.1);">
+            <div class="section-title" style="color: #D87093;">
+                <i class="fas fa-receipt"></i> Order Summary
+            </div>
+            
+            <div class="meta-grid" style="grid-template-columns: 1fr; gap: 0.5rem;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: #B8697D;"><i class="fas fa-shopping-cart"></i> Subtotal:</span>
+                    <span id="subtotalAmount" style="font-weight: 600; color: #D87093;">$0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: #B8697D;"><i class="fas fa-shipping-fast"></i> Shipping:</span>
+                    <span style="font-weight: 600; color: #D87093;">$5.99</span>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.3rem; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid rgba(216, 112, 147, 0.2);">
+                <span style="color: #B8697D;"><i class="fas fa-calculator"></i> Total:</span>
+                <span id="totalAmount" style="color: #D87093;">$0.00</span>
+            </div>
+            
+            <div class="grid-2" style="margin-top: 2rem;">
+                <a href="/products" class="btn btn-secondary" style="background: linear-gradient(135deg, rgba(229, 189, 198, 0.3), rgba(218, 176, 186, 0.3)); color: #B8697D; border: 2px solid rgba(216, 112, 147, 0.4);">
+                    <i class="fas fa-arrow-left"></i> Continue Shopping
+                </a>
+                <a href="/checkout" class="btn btn-success" style="background: linear-gradient(135deg, #D87093, #B8697D); box-shadow: 0 4px 15px rgba(216, 112, 147, 0.3); border: none;">
+                    <i class="fas fa-credit-card"></i> Proceed to Checkout
+                </a>
+            </div>
+        </div>
+        
+        <div id="emptyCart" style="display: none;" class="text-center">
+            <div style="padding: 3rem;">
+                <i class="fas fa-shopping-cart" style="font-size: 4rem; color: #E5B7C7; margin-bottom: 1rem;"></i>
+                <h3 style="color: #D87093; margin-bottom: 1rem;">Your cart is empty</h3>
+                <p style="color: #B8697D; margin-bottom: 2rem;">Start shopping to add items to your cart!</p>
+                <a href="/products" class="btn btn-primary btn-large" style="background: #c99aab; border: none; box-shadow: 0 4px 15px rgba(201, 154, 171, 0.3); color: white;">
+                    <i class="fas fa-shopping-bag"></i> Start Shopping
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', loadCart);
+
+async function loadCart() {
+    try {
+        const response = await fetch('/api/cart/get');
+        const result = await response.json();
+        
+        console.log('Cart data loaded:', result);
+        
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        if (loadingSpinner) {
+            loadingSpinner.style.display = 'none';
+        }
+        
+        if (result.success && result.items && result.items.length > 0) {
+            console.log('First item:', result.items[0]);
+            displayCartItems(result.items, result.totals);
+        } else {
+            const emptyCart = document.getElementById('emptyCart');
+            if (emptyCart) {
+                emptyCart.style.display = 'block';
+            }
+        }
+    } catch (error) {
+        console.error('Load cart error:', error);
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        if (loadingSpinner) {
+            loadingSpinner.innerHTML = '<p style="color: #dc3545;">Error loading cart</p>';
+        }
+    }
+}
+
+function displayCartItems(items, totals) {
+    const cartContent = document.getElementById('cartContent');
+    
+    cartContent.innerHTML = items.map(item => `
+        <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #D87093; background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 240, 245, 0.9)); box-shadow: 0 4px 12px rgba(216, 112, 147, 0.15);">
+            <div style="display: flex; align-items: center; gap: 1.5rem; padding: 1rem;">
+                <div class="item-image">
+                    <img src="${item.image_url || '/static/product_images/placeholder.png'}" 
+                         alt="${item.name}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 12px; border: 2px solid #E5B7C7;">
+                </div>
+                
+                <div style="flex: 1;">
+                    <h4 style="margin: 0 0 0.5rem 0; color: #D87093; font-weight: 600;">${item.name}</h4>
+                    ${item.description ? `<p style="margin: 0; color: #B8697D; font-size: 0.9rem;">${item.description}</p>` : ''}
+                    <p style="margin: 0.5rem 0 0 0; font-weight: 700; color: #D87093; font-size: 1.1rem;">$${parseFloat(item.price).toFixed(2)}</p>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #fff0f5, #ffe4f0); padding: 0.5rem; border-radius: 12px; border: 2px solid #E5B7C7;">
+                        <button onclick="updateQuantity(${item.product_id}, ${item.quantity - 1})" class="quantity-btn" style="background: linear-gradient(135deg, #D87093, #C76A8C); color: white; border: none; border-radius: 8px; padding: 0.5rem 0.75rem; cursor: pointer;">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                        <span class="quantity-display" style="min-width: 40px; text-align: center; font-weight: 700; color: #D87093;">${item.quantity}</span>
+                        <button onclick="updateQuantity(${item.product_id}, ${item.quantity + 1})" class="quantity-btn" style="background: linear-gradient(135deg, #D87093, #C76A8C); color: white; border: none; border-radius: 8px; padding: 0.5rem 0.75rem; cursor: pointer;">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    
+                    <button onclick="removeFromCart(${item.product_id})" class="btn btn-danger" style="padding: 0.5rem; width: 40px; height: 40px; background: linear-gradient(135deg, #e5b7c7, #d8a7b7); border: none; color: white;">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    document.getElementById('subtotalAmount').textContent = `$${parseFloat(totals.subtotal).toFixed(2)}`;
+    document.getElementById('totalAmount').textContent = `$${(parseFloat(totals.subtotal) + 5.99).toFixed(2)}`;
+    document.getElementById('cartSummary').style.display = 'block';
+}
+
+async function updateQuantity(productId, newQuantity) {
+    console.log('updateQuantity called:', productId, newQuantity);
+    
+    if (newQuantity < 1) return removeFromCart(productId);
+    
+    try {
+        const response = await fetch('/api/cart/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: newQuantity
+            })
+        });
+        
+        const result = await response.json();
+        console.log('Update result:', result);
+        
+        if (result.success) {
+            loadCart();
+        } else {
+            alert('Update failed: ' + (result.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Update quantity error:', error);
+        alert('Update failed. Please try again.');
+    }
+}
+
+async function removeFromCart(productId) {
+    try {
+        const response = await fetch('/api/cart/remove', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            loadCart();
+        } else {
+            alert('Remove failed: ' + (result.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Remove from cart error:', error);
+        alert('Remove failed. Please try again.');
+    }
+}
+</script>
+{% endblock %}

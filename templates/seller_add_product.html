@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}Add Product - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .add-product-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        padding: 2rem;
+    }
+    
+    .page-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+    
+    .page-header h1 {
+        color: #c99aab;
+        margin-bottom: 0.5rem;
+    }
+    
+    .page-header p {
+        color: #6c757d;
+        margin: 0;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+    
+    .required {
+        color: #dc3545;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+    }
+    
+    textarea.form-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+    
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+    
+    .alert {
+        padding: 1rem;
+        border-radius: 4px;
+        margin-bottom: 1.5rem;
+    }
+    
+    .alert-error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .btn-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .btn {
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 4px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.2s;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background: #0056b3;
+    }
+    
+    .btn-primary:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #545b62;
+    }
+    
+    .image-preview {
+        margin-top: 1rem;
+        max-width: 200px;
+        max-height: 200px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        overflow: hidden;
+        display: none;
+    }
+    
+    .image-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    @media (max-width: 768px) {
+        .add-product-container {
+            margin: 1rem;
+            padding: 1.5rem;
+        }
+        
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .btn-group {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="add-product-container">
+        <div class="page-header">
+            <h1><i class="fas fa-plus-circle"></i> Add New Product</h1>
+            <p>Fill in the details to list a new product for sale</p>
+        </div>
+        
+        <div id="alertContainer"></div>
+        
+        <form id="addProductForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="form-group">
+                <label for="name">Product Name <span class="required">*</span></label>
+                <input type="text" id="name" name="name" class="form-control" required>
+                <div class="help-text">Enter a clear, descriptive name for your product</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" class="form-control"></textarea>
+                <div class="help-text">Provide detailed information about your product</div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="price">Price (£) <span class="required">*</span></label>
+                    <input type="number" id="price" name="price" class="form-control" 
+                           step="0.01" min="0.01" required>
+                    <div class="help-text">Set the price in pounds</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="stock_quantity">Stock Quantity <span class="required">*</span></label>
+                    <input type="number" id="stock_quantity" name="stock_quantity" 
+                           class="form-control" min="0" required>
+                    <div class="help-text">Number of items available</div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="category">Category <span class="required">*</span></label>
+                <select id="category" name="category" class="form-control" required>
+                    <option value="">Select a category</option>
+                    <option value="Fashion">Fashion</option>
+                    <option value="Beauty">Beauty</option>
+                    <option value="Home & Garden">Home & Garden</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Books">Books</option>
+                    <option value="Stationery">Stationery</option>
+                    <option value="Toys">Toys</option>
+                    <option value="Sports">Sports</option>
+                    <option value="Food">Food</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="image_url">Product Image <span class="required">*</span></label>
+                <div class="image-upload-container">
+                    <input type="file" id="image_file" name="image_file" class="form-control" 
+                           accept="image/*" style="margin-bottom: 1rem;">
+                    <div class="help-text">Upload a product image (JPG, PNG, GIF - Max 5MB)</div>
+                    <div class="help-text" style="margin-top: 0.5rem;">Or enter an image URL:</div>
+                    <input type="url" id="image_url" name="image_url" class="form-control" 
+                           style="margin-top: 0.5rem;" placeholder="https://example.com/image.jpg">
+                </div>
+                <div class="image-preview" id="imagePreview">
+                    <img id="previewImg" src="" alt="Preview">
+                </div>
+            </div>
+            
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-check"></i> Add Product
+                </button>
+                <a href="/seller/dashboard" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Image file upload preview
+document.getElementById('image_file').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const preview = document.getElementById('imagePreview');
+    const img = document.getElementById('previewImg');
+    
+    if (file) {
+        // Check file size (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            showAlert('error', 'Image size must be less than 5MB');
+            e.target.value = '';
+            preview.style.display = 'none';
+            return;
+        }
+        
+        // Check file type
+        if (!file.type.startsWith('image/')) {
+            showAlert('error', 'Please select a valid image file');
+            e.target.value = '';
+            preview.style.display = 'none';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            img.src = event.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+        
+        // Clear URL field if file is selected
+        document.getElementById('image_url').value = '';
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Image preview
+document.getElementById('image_url').addEventListener('input', function(e) {
+    const url = e.target.value;
+    const preview = document.getElementById('imagePreview');
+    const img = document.getElementById('previewImg');
+    
+    if (url) {
+        img.src = url;
+        preview.style.display = 'block';
+        
+        img.onerror = function() {
+            preview.style.display = 'none';
+        };
+        
+        // Clear file input if URL is entered
+        document.getElementById('image_file').value = '';
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Form submission
+document.getElementById('addProductForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const submitBtn = document.getElementById('submitBtn');
+    const originalText = submitBtn.innerHTML;
+    
+    // Disable submit button
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+    
+    const imageFile = document.getElementById('image_file').files[0];
+    const imageUrl = document.getElementById('image_url').value.trim();
+    
+    let finalImageUrl = imageUrl;
+    
+    // If file is uploaded, convert to base64
+    if (imageFile) {
+        try {
+            finalImageUrl = await fileToBase64(imageFile);
+        } catch (error) {
+            showAlert('error', 'Failed to process image');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            return;
+        }
+    }
+    
+    // Gather form data
+    const formData = {
+        name: document.getElementById('name').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        price: parseFloat(document.getElementById('price').value),
+        stock_quantity: parseInt(document.getElementById('stock_quantity').value),
+        category: document.getElementById('category').value,
+        image_url: finalImageUrl || '/static/product_images/placeholder.png'
+    };
+    
+    try {
+        const response = await fetch('/api/seller/product/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('input[name="csrf_token"]').value
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('success', result.message);
+            
+            // Redirect to dashboard after 1.5 seconds
+            setTimeout(() => {
+                window.location.href = '/seller/dashboard';
+            }, 1500);
+        } else {
+            showAlert('error', result.message);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Error adding product:', error);
+        showAlert('error', 'Failed to add product. Please try again.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    }
+});
+
+// Convert file to base64
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+        reader.readAsDataURL(file);
+    });
+}
+
+function showAlert(type, message) {
+    const alertContainer = document.getElementById('alertContainer');
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+    const icon = type === 'success' ? 'check-circle' : 'exclamation-circle';
+    
+    alertContainer.innerHTML = `
+        <div class="alert ${alertClass}">
+            <i class="fas fa-${icon}"></i> ${message}
+        </div>
+    `;
+    
+    // Scroll to top to show alert
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+{% endblock %}

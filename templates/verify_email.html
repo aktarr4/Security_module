@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Email - SheMart{% endblock %}
+
+{% block content %}
+
+<div class="page-header" style="background: linear-gradient(135deg, #f7e6ee 0%, #e5b7c7 100%); border-radius: 16px; box-shadow: 0 4px 24px rgba(229,183,199,0.10);">
+    <div class="container">
+        <h1 style="color: #b97a97; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin-bottom: 0.5rem; font-size: 2.2rem;">
+            <i class="fas fa-envelope-open-text" style="color: #e5b7c7;"></i>
+            Verify Your Email
+        </h1>
+        <p style="color: #b97a97; font-size: 1.1rem; font-weight: 500;">Complete your registration by verifying your email address</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="verification-container" style="max-width: 650px; margin: 2rem auto;">
+        <div class="card" style="background: rgba(255,255,255,0.85); border-radius: 18px; box-shadow: 0 8px 32px rgba(229,183,199,0.13); padding: 2.5rem;">
+            
+            <!-- Email Display -->
+            <div class="email-info" style="text-align: center; margin-bottom: 2rem; padding: 1rem; background: linear-gradient(135deg, #fef5f7 0%, #fce4ec 100%); border-radius: 12px;">
+                <i class="fas fa-envelope" style="font-size: 2.5rem; color: #D87093; margin-bottom: 0.5rem;"></i>
+                <p style="color: #7a6a6f; font-size: 1rem; margin: 0.5rem 0;">We've sent a verification code to:</p>
+                <p style="color: #2c3e50; font-size: 1.2rem; font-weight: 700; margin: 0; word-break: break-all;">
+                    <span id="userEmailDisplay">{{ email }}</span>
+                </p>
+            </div>
+
+            <!-- Simulated Email Box -->
+            <div class="simulated-email-box" style="background: linear-gradient(135deg, #fef5f7 0%, #fce4ec 100%); border: 2px dashed #D87093; border-radius: 12px; padding: 2rem; text-align: center; margin-bottom: 2rem;">
+                <div style="display: inline-block; background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 4px 15px rgba(216, 112, 147, 0.15);">
+                    <i class="fas fa-inbox" style="font-size: 3rem; color: #D87093; margin-bottom: 1rem;"></i>
+                    <p style="color: #c9608a; font-weight: 600; margin: 1rem 0; font-size: 1.1rem;">
+                        📧 Simulated Email (Demo Mode)
+                    </p>
+                    <div style="margin: 1.5rem 0;">
+                        <p style="color: #7a6a6f; font-size: 0.95rem; margin-bottom: 0.5rem;">Your verification code is:</p>
+                        <div class="code-display" style="font-size: 2.8rem; font-weight: 700; color: #D87093; font-family: 'Courier New', monospace; letter-spacing: 12px; background: white; padding: 1.2rem; border-radius: 10px; box-shadow: 0 4px 15px rgba(216, 112, 147, 0.2); user-select: all; margin: 1rem 0;">
+                            {{ verification_code }}
+                        </div>
+                    </div>
+                    <small style="color: #9d8a8f; font-size: 0.85rem; font-style: italic; display: block; margin-top: 1rem;">
+                        ℹ️ In production, this would be sent to your email inbox
+                    </small>
+                </div>
+            </div>
+
+            <!-- Verification Form -->
+            <form id="verificationForm" onsubmit="handleVerification(event)" style="margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label for="verificationCode" style="color: #b97a97; font-weight: 600; font-size: 1.1rem; display: block; text-align: center; margin-bottom: 1rem;">
+                        <i class="fas fa-key"></i> Enter 6-Digit Verification Code
+                    </label>
+                    <div class="code-input-container" style="display: flex; gap: 0.8rem; justify-content: center; margin: 1.5rem 0;">
+                        <input type="text" id="code1" class="code-input" maxlength="1" pattern="\d" required>
+                        <input type="text" id="code2" class="code-input" maxlength="1" pattern="\d" required>
+                        <input type="text" id="code3" class="code-input" maxlength="1" pattern="\d" required>
+                        <input type="text" id="code4" class="code-input" maxlength="1" pattern="\d" required>
+                        <input type="text" id="code5" class="code-input" maxlength="1" pattern="\d" required>
+                        <input type="text" id="code6" class="code-input" maxlength="1" pattern="\d" required>
+                    </div>
+                    <div class="error-message" id="codeError" style="text-align: center; color: #dc3545; font-weight: 500; margin-top: 0.5rem;"></div>
+                </div>
+
+                <div class="verification-actions" style="display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary btn-full" style="background: linear-gradient(135deg, #e5b7c7, #f7e6ee); color: #fff; box-shadow: 0 4px 15px rgba(229,183,199,0.18); padding: 1rem 2rem; font-size: 1.1rem; font-weight: 600; border-radius: 10px; border: none; cursor: pointer; transition: all 0.3s ease;">
+                        <i class="fas fa-check-circle"></i> Verify & Complete Registration
+                    </button>
+                    <button type="button" class="btn btn-outline" onclick="resendCode()" style="background: white; color: #D87093; border: 2px solid #D87093; padding: 0.75rem 2rem; font-size: 1rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <i class="fas fa-redo"></i> Resend Code
+                    </button>
+                </div>
+            </form>
+
+            <!-- Timer -->
+            <div class="verification-timer" style="text-align: center; margin-top: 1.5rem; color: #7f8c8d; font-size: 0.95rem;">
+                <i class="fas fa-clock" style="color: #D87093;"></i> 
+                Code expires in <span id="timer" style="font-weight: 700; color: #2c3e50;">5:00</span>
+            </div>
+
+            <!-- Help Text -->
+            <div style="text-align: center; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #e5b7c7;">
+                <p style="color: #7f8c8d; font-size: 0.9rem; margin: 0;">
+                    Didn't receive the code? <a href="#" onclick="resendCode(); return false;" style="color: #D87093; text-decoration: underline; font-weight: 600;">Resend it</a>
+                </p>
+                <p style="color: #7f8c8d; font-size: 0.9rem; margin: 0.5rem 0 0 0;">
+                    Wrong email? <a href="/register" style="color: #D87093; text-decoration: underline; font-weight: 600;">Start over</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.code-input {
+    width: 60px;
+    height: 70px;
+    font-size: 2rem;
+    text-align: center;
+    border: 2px solid #dee2e6;
+    border-radius: 10px;
+    font-weight: 700;
+    color: #2c3e50;
+    transition: all 0.3s ease;
+    font-family: 'Courier New', monospace;
+    background: white;
+}
+
+.code-input:focus {
+    outline: none;
+    border-color: #D87093;
+    box-shadow: 0 0 0 3px rgba(216, 112, 147, 0.2);
+    transform: scale(1.05);
+}
+
+.code-input.filled {
+    background: #f0f8ff;
+    border-color: #D87093;
+}
+
+.code-input.error {
+    border-color: #e74c3c;
+    animation: shake 0.5s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #d8a4b5, #e5c5d3) !important;
+    box-shadow: 0 8px 25px rgba(229,183,199,0.45) !important;
+    transform: translateY(-2px);
+}
+
+.btn-outline:hover {
+    background: #D87093 !important;
+    color: white !important;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .code-input {
+        width: 45px;
+        height: 55px;
+        font-size: 1.5rem;
+    }
+    
+    .code-display {
+        font-size: 2rem !important;
+        letter-spacing: 8px !important;
+    }
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-focus on first input
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('code1').focus();
+});
+
+// Auto-advance to next input
+const codeInputs = document.querySelectorAll('.code-input');
+codeInputs.forEach((input, index) => {
+    input.addEventListener('input', function(e) {
+        const value = e.target.value;
+        
+        // Only allow digits
+        if (!/^\d$/.test(value)) {
+            e.target.value = '';
+            return;
+        }
+        
+        // Mark as filled
+        e.target.classList.add('filled');
+        
+        // Move to next input
+        if (value && index < codeInputs.length - 1) {
+            codeInputs[index + 1].focus();
+        }
+        
+        // Clear error when user starts typing
+        document.getElementById('codeError').textContent = '';
+        codeInputs.forEach(inp => inp.classList.remove('error'));
+    });
+    
+    // Handle backspace
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Backspace' && !e.target.value && index > 0) {
+            codeInputs[index - 1].focus();
+            codeInputs[index - 1].value = '';
+            codeInputs[index - 1].classList.remove('filled');
+        }
+    });
+    
+    // Handle paste
+    input.addEventListener('paste', function(e) {
+        e.preventDefault();
+        const pasteData = e.clipboardData.getData('text').replace(/\D/g, '');
+        
+        if (pasteData.length === 6) {
+            codeInputs.forEach((inp, i) => {
+                inp.value = pasteData[i] || '';
+                if (pasteData[i]) {
+                    inp.classList.add('filled');
+                }
+            });
+            codeInputs[5].focus();
+        }
+    });
+});
+
+// Timer countdown
+let timeLeft = 300; // 5 minutes in seconds
+const timerElement = document.getElementById('timer');
+
+const countdown = setInterval(() => {
+    timeLeft--;
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    if (timeLeft <= 0) {
+        clearInterval(countdown);
+        timerElement.parentElement.innerHTML = '<i class="fas fa-exclamation-triangle"></i> <span style="color: #e74c3c; font-weight: 700;">Code expired! Please request a new one.</span>';
+    }
+}, 1000);
+
+async function handleVerification(event) {
+    event.preventDefault();
+    
+    // Get code from inputs
+    let code = '';
+    const inputs = document.querySelectorAll('.code-input');
+    inputs.forEach(input => {
+        code += input.value;
+    });
+    
+    // Validate code length
+    if (code.length !== 6) {
+        showError('Please enter all 6 digits');
+        return;
+    }
+    
+    // Show loading
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+    
+    try {
+        const response = await fetch('/api/verify-email', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ code: code })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Show success and redirect
+            showSuccessModal();
+        } else {
+            showError(result.message || 'Invalid verification code');
+            // Shake the inputs
+            inputs.forEach(input => {
+                input.classList.add('error');
+                input.value = '';
+                input.classList.remove('filled');
+            });
+            setTimeout(() => {
+                inputs.forEach(input => input.classList.remove('error'));
+            }, 500);
+            inputs[0].focus();
+            
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Verification error:', error);
+        showError('Verification failed. Please try again.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    }
+}
+
+function showError(message) {
+    const errorElement = document.getElementById('codeError');
+    errorElement.textContent = message;
+    errorElement.style.display = 'block';
+}
+
+async function resendCode() {
+    try {
+        const response = await fetch('/api/resend-verification', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Update the displayed code
+            document.querySelector('.code-display').textContent = result.verification_code;
+            
+            // Reset timer
+            timeLeft = 300;
+            
+            // Clear inputs
+            document.querySelectorAll('.code-input').forEach(input => {
+                input.value = '';
+                input.classList.remove('filled');
+            });
+            document.getElementById('code1').focus();
+            
+            // Show success message
+            showTemporaryMessage('New code sent!');
+        } else {
+            showError(result.message || 'Failed to resend code');
+        }
+    } catch (error) {
+        console.error('Resend error:', error);
+        showError('Failed to resend code. Please try again.');
+    }
+}
+
+function showTemporaryMessage(message) {
+    const messageDiv = document.createElement('div');
+    messageDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        padding: 1rem 2rem;
+        border-radius: 10px;
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.3);
+        z-index: 10001;
+        font-weight: 600;
+        animation: slideIn 0.3s ease;
+    `;
+    messageDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+    document.body.appendChild(messageDiv);
+    
+    setTimeout(() => {
+        messageDiv.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => messageDiv.remove(), 300);
+    }, 3000);
+}
+
+function showSuccessModal() {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(10px);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: fadeIn 0.3s ease;
+    `;
+
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        background: white;
+        border: 2px solid rgba(216, 112, 147, 0.3);
+        border-radius: 20px;
+        padding: 3rem 2.5rem;
+        max-width: 480px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        text-align: center;
+        animation: modalBounce 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        position: relative;
+    `;
+
+    modal.innerHTML = `
+        <div style="position: absolute; top: -40px; left: 50%; transform: translateX(-50%);">
+            <div style="background: linear-gradient(135deg, #D87093, #B8697D); border-radius: 50%; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(216, 112, 147, 0.4); border: 4px solid white;">
+                <i class="fas fa-check" style="color: white; font-size: 2.5rem;"></i>
+            </div>
+        </div>
+        <div style="margin-top: 3rem;">
+            <h2 style="color: #2c3e50; margin-bottom: 0.5rem; font-size: 2rem; font-weight: 700; font-family: 'Segoe UI', sans-serif; text-transform: uppercase;">
+                Congratulations!
+            </h2>
+            <p style="color: #5a6c7d; margin-bottom: 1.5rem; font-size: 1.1rem; line-height: 1.8;">
+                You are now a member of <strong style="background: linear-gradient(135deg, #D87093, #B8697D); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.1rem;">SheMart!</strong>
+            </p>
+            <p style="color: #D87093; font-size: 1rem; margin-bottom: 1rem; font-weight: 500;">
+                Get ready to explore amazing products!
+            </p>
+            <p style="color: #95a5a6; font-size: 0.9rem; margin: 0; font-style: italic;">
+                Redirecting you to login page...
+            </p>
+        </div>
+    `;
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    // Add animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalBounce {
+            0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+            50% { transform: scale(1.08) rotate(2deg); }
+            70% { transform: scale(0.95) rotate(-1deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100px); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // Redirect to login after 3 seconds
+    setTimeout(() => {
+        window.location.href = '/login';
+    }, 3000);
+}
+</script>
+{% endblock %}

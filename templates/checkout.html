@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout - SheMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-group input {
+        background: linear-gradient(135deg, rgba(255, 240, 245, 0.9), rgba(252, 230, 236, 0.9)) !important;
+        border: 2px solid rgba(216, 112, 147, 0.4) !important;
+        color: #9d5868 !important;
+    }
+    
+    .form-group input::placeholder {
+        color: rgba(184, 105, 125, 0.6) !important;
+    }
+    
+    .form-group input:focus {
+        background: linear-gradient(135deg, rgba(255, 250, 252, 1), rgba(252, 245, 248, 1)) !important;
+        border-color: rgba(216, 112, 147, 0.7) !important;
+        box-shadow: 0 0 0 4px rgba(229, 183, 199, 0.25) !important;
+    }
+    
+    .form-group label {
+        color: #B8697D !important;
+        font-weight: 600;
+    }
+    
+    .section-title {
+        color: #D87093 !important;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        font-size: 1.3rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1 style="color: #c99aab; margin-bottom: 0.5rem;">
+            <i class="fas fa-credit-card"></i>
+            Secure Checkout
+        </h1>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card">
+        
+        <form id="checkoutForm" onsubmit="handleCheckout(event)">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="grid-2">
+                <div>
+                    <div class="section-title">
+                        <i class="fas fa-shipping-fast"></i> Shipping Information
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fullName"><i class="fas fa-user"></i> Full Name</label>
+                        <input type="text" id="fullName" name="fullName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="address"><i class="fas fa-home"></i> Address</label>
+                        <input type="text" id="address" name="address" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="city"><i class="fas fa-city"></i> City</label>
+                        <input type="text" id="city" name="city" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="country"><i class="fas fa-globe"></i> Country</label>
+                        <select id="country" name="country" required 
+                                style="background: linear-gradient(135deg, rgba(255, 240, 245, 0.9), rgba(252, 230, 236, 0.9)) !important; border: 2px solid rgba(216, 112, 147, 0.4) !important; color: #9d5868 !important; padding: 0.75rem; border-radius: 8px; font-size: 1rem; width: 100%;">
+                            <option value="">Select Country</option>
+                            <option value="UK">United Kingdom 🇬🇧</option>
+                            <option value="US">United States 🇺🇸</option>
+                            <option value="CA">Canada 🇨🇦</option>
+                            <option value="AU">Australia 🇦🇺</option>
+                            <option value="DE">Germany 🇩🇪</option>
+                            <option value="FR">France 🇫🇷</option>
+                            <option value="IT">Italy 🇮🇹</option>
+                            <option value="ES">Spain 🇪🇸</option>
+                            <option value="NL">Netherlands 🇳🇱</option>
+                            <option value="BE">Belgium 🇧🇪</option>
+                            <option value="CH">Switzerland 🇨🇭</option>
+                            <option value="SE">Sweden 🇸🇪</option>
+                            <option value="NO">Norway 🇳🇴</option>
+                            <option value="DK">Denmark 🇩🇰</option>
+                            <option value="IE">Ireland 🇮🇪</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="zipCode"><i class="fas fa-map-pin"></i> ZIP/Postal Code</label>
+                        <input type="text" id="zipCode" name="zipCode" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="section-title">
+                        <i class="fas fa-credit-card"></i> Payment Method
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cardNumber"><i class="fas fa-credit-card"></i> Card Number</label>
+                        <input type="text" id="cardNumber" name="cardNumber" placeholder="1234 5678 9012 3456" 
+                               maxlength="19" pattern="[0-9\s]{13,19}" required>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="expiryDate"><i class="fas fa-calendar"></i> Expiry Date</label>
+                            <input type="text" id="expiryDate" name="expiryDate" placeholder="MM/YY" 
+                                   maxlength="5" pattern="(0[1-9]|1[0-2])\/[0-9]{2}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="cvv"><i class="fas fa-lock"></i> CVV</label>
+                            <input type="text" id="cvv" name="cvv" placeholder="123" 
+                                   maxlength="3" pattern="[0-9]{3}" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="section-title">
+                    <i class="fas fa-receipt"></i> Order Summary
+                </div>
+                
+                <!-- Promo Code Section -->
+                <div style="margin-bottom: 1.5rem; padding: 1rem; background: linear-gradient(135deg, rgba(252, 245, 248, 0.5), rgba(248, 230, 235, 0.5)); border-radius: 10px; border: 2px dashed rgba(216, 112, 147, 0.3);">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; color: #B8697D; font-weight: 600;">
+                        <i class="fas fa-tag"></i> Have a Promo Code?
+                    </label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="promoCode" placeholder="Enter code (e.g., WELCOME20)" 
+                               style="flex: 1; padding: 0.75rem; border: 2px solid rgba(216, 112, 147, 0.3); border-radius: 8px; font-weight: 600; text-transform: uppercase;">
+                        <button type="button" onclick="applyPromoCode()" 
+                                style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #D87093, #B8697D); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 12px rgba(216, 112, 147, 0.3); transition: all 0.3s ease;">
+                            <i class="fas fa-check"></i> Apply
+                        </button>
+                    </div>
+                    <div id="promoMessage" style="margin-top: 0.5rem; font-size: 0.9rem; display: none;"></div>
+                </div>
+                
+                <div class="meta-grid" style="grid-template-columns: 1fr; gap: 0.5rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span><i class="fas fa-shopping-cart"></i> Subtotal:</span>
+                        <span id="subtotal" style="font-weight: 600;">$0.00</span>
+                    </div>
+                    <div id="discountRow" style="display: none; justify-content: space-between; color: #27ae60; font-weight: 600;">
+                        <span><i class="fas fa-tag"></i> Discount (<span id="discountCode"></span>):</span>
+                        <span id="discountAmount">-$0.00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span><i class="fas fa-shipping-fast"></i> Shipping:</span>
+                        <span id="shipping" style="font-weight: 600;">£0.00</span>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.3rem; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid rgba(216, 112, 147, 0.2);">
+                    <span style="color: #B8697D;"><i class="fas fa-calculator"></i> Total:</span>
+                    <span id="total" style="color: #D87093;">$0.00</span>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-success btn-large btn-full" style="margin-top: 2rem; background: linear-gradient(135deg, #D87093, #B8697D); border: none; box-shadow: 0 4px 15px rgba(216, 112, 147, 0.3);">
+                <i class="fas fa-lock"></i> Place Secure Order
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentSubtotal = 0;
+let appliedDiscount = 0;
+let appliedPromoCode = '';
+let shippingCost = 0;
+
+// Valid promo codes
+const promoCodes = {
+    'WELCOME20': { discount: 0.20, description: '20% off' },
+    'SAVE10': { discount: 0.10, description: '10% off' },
+    'FREESHIP': { discount: 0, description: 'Free shipping', freeShipping: true }
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadOrderSummary();
+    setupCardFormatting();
+    
+    // Update shipping cost when country changes
+    const countrySelect = document.getElementById('country');
+    countrySelect.addEventListener('change', function() {
+        updateShippingCost();
+    });
+});
+
+function updateShippingCost() {
+    const country = document.getElementById('country').value;
+    const shippingEl = document.getElementById('shipping');
+    
+    if (!country) {
+        shippingCost = 0;
+        shippingEl.textContent = '£0.00';
+        shippingEl.parentElement.querySelector('span:first-child').innerHTML = '<i class="fas fa-shipping-fast"></i> Shipping:';
+    } else if (country === 'UK') {
+        shippingCost = 0;
+        shippingEl.textContent = 'FREE';
+        shippingEl.style.color = '#27ae60';
+        shippingEl.style.fontWeight = '700';
+        shippingEl.parentElement.querySelector('span:first-child').innerHTML = '<i class="fas fa-shipping-fast"></i> Shipping (UK):';
+    } else {
+        shippingCost = 8.99;
+        shippingEl.textContent = '£' + shippingCost.toFixed(2);
+        shippingEl.style.color = '#B8697D';
+        shippingEl.style.fontWeight = '600';
+        shippingEl.parentElement.querySelector('span:first-child').innerHTML = '<i class="fas fa-shipping-fast"></i> Shipping (International):';
+    }
+    
+    updateTotal();
+}
+
+function applyPromoCode() {
+    const promoInput = document.getElementById('promoCode');
+    const code = promoInput.value.trim().toUpperCase();
+    const promoMessage = document.getElementById('promoMessage');
+    
+    if (!code) {
+        promoMessage.style.display = 'block';
+        promoMessage.style.color = '#dc3545';
+        promoMessage.innerHTML = '<i class="fas fa-exclamation-circle"></i> Please enter a promo code';
+        return;
+    }
+    
+    if (promoCodes[code]) {
+        appliedPromoCode = code;
+        const promo = promoCodes[code];
+        appliedDiscount = currentSubtotal * promo.discount;
+        
+        // Show success message
+        promoMessage.style.display = 'block';
+        promoMessage.style.color = '#27ae60';
+        promoMessage.innerHTML = `<i class="fas fa-check-circle"></i> Promo code applied! You saved ${promo.description}`;
+        
+        // Show discount in summary
+        document.getElementById('discountRow').style.display = 'flex';
+        document.getElementById('discountCode').textContent = code;
+        document.getElementById('discountAmount').textContent = `-£${appliedDiscount.toFixed(2)}`;
+        
+        // Update total
+        updateTotal();
+        
+        // Disable input
+        promoInput.disabled = true;
+        promoInput.style.background = '#f0f0f0';
+        
+    } else {
+        promoMessage.style.display = 'block';
+        promoMessage.style.color = '#dc3545';
+        promoMessage.innerHTML = '<i class="fas fa-times-circle"></i> Invalid promo code';
+        appliedDiscount = 0;
+        appliedPromoCode = '';
+        document.getElementById('discountRow').style.display = 'none';
+        updateTotal();
+    }
+}
+
+function updateTotal() {
+    const total = currentSubtotal - appliedDiscount + shippingCost;
+    document.getElementById('total').textContent = `£${total.toFixed(2)}`;
+}
+
+function setupCardFormatting() {
+    // Format card number with spaces
+    const cardNumber = document.getElementById('cardNumber');
+    cardNumber.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\s/g, '');
+        let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+        e.target.value = formattedValue;
+    });
+    
+    // Only allow numbers for card
+    cardNumber.addEventListener('keypress', function(e) {
+        if (!/[0-9]/.test(e.key) && e.key !== 'Backspace') {
+            e.preventDefault();
+        }
+    });
+    
+    // Format expiry date as MM/YY
+    const expiryDate = document.getElementById('expiryDate');
+    expiryDate.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value.length >= 2) {
+            value = value.slice(0, 2) + '/' + value.slice(2, 4);
+        }
+        e.target.value = value;
+    });
+    
+    // Only allow numbers for expiry
+    expiryDate.addEventListener('keypress', function(e) {
+        if (!/[0-9]/.test(e.key) && e.key !== 'Backspace') {
+            e.preventDefault();
+        }
+    });
+    
+    // Only allow numbers for CVV
+    const cvv = document.getElementById('cvv');
+    cvv.addEventListener('keypress', function(e) {
+        if (!/[0-9]/.test(e.key) && e.key !== 'Backspace') {
+            e.preventDefault();
+        }
+    });
+}
+
+// Basic card number validation (just check length for fake cards)
+function validateCardNumber(cardNumber) {
+    // Remove spaces and non-digits
+    const cleanNumber = cardNumber.replace(/\D/g, '');
+    
+    // Check length (13-19 digits for most cards)
+    if (cleanNumber.length < 13 || cleanNumber.length > 19) {
+        return false;
+    }
+    
+    return true; // Accept any number with valid length for testing
+}
+
+// Validate expiry date
+function validateExpiryDate(expiryDate) {
+    // Check format MM/YY
+    if (!/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(expiryDate)) {
+        return { valid: false, message: 'Invalid format. Use MM/YY' };
+    }
+    
+    const [month, year] = expiryDate.split('/');
+    const expiry = new Date(2000 + parseInt(year), parseInt(month) - 1);
+    const today = new Date();
+    const currentMonth = new Date(today.getFullYear(), today.getMonth());
+    
+    // Check if card is expired
+    if (expiry < currentMonth) {
+        return { valid: false, message: 'Card has expired' };
+    }
+    
+    // Check if expiry is too far in the future (more than 20 years)
+    const maxDate = new Date(today.getFullYear() + 20, today.getMonth());
+    if (expiry > maxDate) {
+        return { valid: false, message: 'Invalid expiry date' };
+    }
+    
+    return { valid: true };
+}
+
+// Validate CVV
+function validateCVV(cvv) {
+    return /^[0-9]{3}$/.test(cvv);
+}
+
+async function loadOrderSummary() {
+    try {
+        const response = await fetch('/api/cart/get');
+        const result = await response.json();
+        
+        if (result.success && result.totals) {
+            currentSubtotal = parseFloat(result.totals.subtotal);
+            document.getElementById('subtotal').textContent = `£${currentSubtotal.toFixed(2)}`;
+            updateTotal();
+        }
+    } catch (error) {
+        console.error('Load order summary error:', error);
+    }
+}
+
+async function handleCheckout(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    // Validate country selection
+    const country = formData.get('country');
+    if (!country) {
+        alert('Please select your country for shipping.');
+        document.getElementById('country').focus();
+        return;
+    }
+    
+    // Validate card number
+    const cardNumber = formData.get('cardNumber');
+    if (!validateCardNumber(cardNumber)) {
+        alert('Invalid card number. Please check and try again.');
+        document.getElementById('cardNumber').focus();
+        return;
+    }
+    
+    // Validate expiry date
+    const expiryDate = formData.get('expiryDate');
+    const expiryValidation = validateExpiryDate(expiryDate);
+    if (!expiryValidation.valid) {
+        alert(expiryValidation.message);
+        document.getElementById('expiryDate').focus();
+        return;
+    }
+    
+    // Validate CVV
+    const cvv = formData.get('cvv');
+    if (!validateCVV(cvv)) {
+        alert('Invalid CVV. Must be exactly 3 digits.');
+        document.getElementById('cvv').focus();
+        return;
+    }
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    
+    try {
+        const response = await fetch('/api/checkout', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': formData.get('csrf_token')
+            },
+            body: JSON.stringify({
+                fullName: formData.get('fullName'),
+                address: formData.get('address'),
+                city: formData.get('city'),
+                country: formData.get('country'),
+                zipCode: formData.get('zipCode'),
+                cardNumber: formData.get('cardNumber'),
+                expiryDate: formData.get('expiryDate'),
+                cvv: formData.get('cvv'),
+                promoCode: appliedPromoCode,
+                discount: appliedDiscount,
+                shippingCost: shippingCost
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            alert('Order placed successfully!');
+            window.location.href = '/customer/dashboard';
+        } else {
+            alert('Checkout failed: ' + (result.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Checkout error:', error);
+        alert('Checkout failed. Please try again.');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-lock"></i> Place Secure Order';
+    }
+}
+</script>
+{% endblock %}

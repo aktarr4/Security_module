@@ -1,0 +1,872 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Products - SheMart{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container">
+        <h1 style="color: #c99aa6;"><i class="fas fa-shopping-cart" style="color: #c99aa6;"></i> Our Products</h1>
+        
+        <div class="search-filter-section">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search products...">
+                <button onclick="loadProducts()">Search</button>
+            </div>
+            
+            <div class="filter-box">
+                <div class="custom-select-wrapper">
+                    <div class="custom-select" id="customCategorySelect">
+                        <div class="custom-select-trigger">All Categories</div>
+                        <div class="custom-options">
+                            <div class="custom-option" data-value="">All Categories</div>
+                            <div class="custom-option" data-value="Fashion">Fashion</div>
+                            <div class="custom-option" data-value="Beauty">Beauty</div>
+                            <div class="custom-option" data-value="Home & Garden">Home & Garden</div>
+                            <div class="custom-option" data-value="Stationery">Stationery</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loadingState" class="loading-state" style="display: none;">
+            <div class="spinner"></div>
+            <p>Loading products...</p>
+        </div>
+
+        <div id="productsGrid" class="products-grid">
+            </div>
+
+        <div id="noProducts" class="no-products" style="display: none;">
+            <p>No products found matching your criteria.</p>
+            <button onclick="clearFilters()">Show All Products</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// Get user role from session
+const userRole = '{{ session.get("user_role", "") }}';
+const isLoggedIn = {{ 'true' if session.get('user_id') else 'false' }};
+
+// Track current category selection
+let currentCategory = '';
+
+// Load products when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadProducts();
+});
+
+// Search on Enter key
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        loadProducts();
+    }
+});
+
+async function loadProducts() {
+    const loadingState = document.getElementById('loadingState');
+    const productsGrid = document.getElementById('productsGrid');
+    const noProducts = document.getElementById('noProducts');
+    
+    // Show loading state
+    loadingState.style.display = 'block';
+    productsGrid.style.display = 'none';
+    noProducts.style.display = 'none';
+    
+    try {
+        const search = document.getElementById('searchInput').value;
+        const category = currentCategory || '';
+        
+        const params = new URLSearchParams();
+        if (search) params.append('search', search);
+        if (category) params.append('category', category);
+        
+        const response = await fetch(`/api/products?${params}`);
+        const data = await response.json();
+        
+        if (data.success && data.products) {
+            displayProducts(data.products);
+        } else {
+            showNoProducts();
+        }
+    } catch (error) {
+        console.error('Error loading products:', error);
+        // ADDED: Custom notification for network/fetch error
+        window.sheMartApp.showNotification('Error loading products. Please check your connection.', 'danger');
+        showNoProducts();
+    } finally {
+        loadingState.style.display = 'none';
+    }
+}
+
+function displayProducts(products) {
+    const productsGrid = document.getElementById('productsGrid');
+    const noProducts = document.getElementById('noProducts');
+    
+    if (products.length === 0) {
+        showNoProducts();
+        return;
+    }
+    
+    productsGrid.innerHTML = products.map(product => `
+        <div class="product-card">
+            <div class="product-image">
+                <img src="${product.image_url || '/static/product_images/placeholder.jpg'}" 
+                    alt="${escapeHtml(product.name)}" 
+                    onerror="this.src='/static/product_images/placeholder.jpg'">
+                ${product.stock_quantity <= 0 ? '<div class="out-of-stock-badge">Out of Stock</div>' : ''}
+                ${userRole !== 'admin' && isLoggedIn ? `
+                    <button class="wishlist-btn" onclick="event.stopPropagation(); toggleWishlist(${product.id}, this)" data-product-id="${product.id}">
+                        <i class="far fa-heart"></i>
+                    </button>
+                ` : ''}
+            </div>
+            
+            <div class="product-info">
+                <h3>${escapeHtml(product.name)}</h3>
+                <p class="product-description">${escapeHtml(product.description)}</p>
+                
+                <div class="product-meta">
+                    <span class="category">${escapeHtml(product.category)}</span>
+                    <span class="seller">by ${escapeHtml(product.seller_name || 'SheMart')}</span>
+                </div>
+                
+                <div class="product-footer">
+                    <div class="price">$${parseFloat(product.price).toFixed(2)}</div>
+                    <div class="stock-info">
+                        ${product.stock_quantity > 0 ? 
+                            `<span class="in-stock">✓ ${product.stock_quantity} in stock</span>` : 
+                            `<span class="out-of-stock">✗ Out of stock</span>`
+                        }
+                    </div>
+                </div>
+                
+                <div class="product-actions">
+                    ${userRole !== 'admin' && product.stock_quantity > 0 ? 
+                        `<button class="btn btn-primary" onclick="addToCart(${product.id})">
+                            🛒 Add to Cart
+                        </button>` :
+                        userRole === 'admin' ? 
+                        `<button class="btn btn-secondary" disabled>
+                            Admin View Only
+                        </button>` :
+                        `<button class="btn btn-secondary" disabled>
+                            Unavailable
+                        </button>`
+                    }
+                    <a href="/product/${product.id}" class="btn btn-detail">
+                        <i class="fas fa-eye"></i> VIEW DETAILS
+                    </a>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    productsGrid.style.display = 'grid';
+    noProducts.style.display = 'none';
+    
+    // Load wishlist status after products are displayed
+    loadWishlistStatus();
+}
+
+function showNoProducts() {
+    document.getElementById('productsGrid').style.display = 'none';
+    document.getElementById('noProducts').style.display = 'block';
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    currentCategory = '';
+    
+    // Reset custom dropdown display
+    const trigger = document.querySelector('.custom-select-trigger');
+    const options = document.querySelectorAll('.custom-option');
+    if (trigger) {
+        trigger.textContent = 'All Categories';
+    }
+    options.forEach(opt => opt.classList.remove('selected'));
+    if (options[0]) {
+        options[0].classList.add('selected');
+    }
+    
+    loadProducts();
+}
+
+function addToCart(productId) {
+    // Check if user is a seller
+    if (isSellerAccount()) {
+        showRoleModal();
+        return;
+    }
+    
+    // Basic cart functionality - can be enhanced
+    fetch('/api/cart/add', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            product_id: productId,
+            quantity: 1
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update cart count
+            if (typeof loadCartCount === 'function') {
+                loadCartCount();
+            }
+            // Show success visual feedback on button
+            const btn = document.querySelector(`button[onclick="addToCart(${productId})"]`);
+            if (btn) {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i> Added!';
+                btn.style.background = 'linear-gradient(135deg, #e5b7c7, #d8a7b7)';
+                btn.style.color = 'white';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.background = '';
+                    btn.style.color = '';
+                }, 2000);
+            }
+            // ADDED: Custom notification on success
+            window.sheMartApp.showNotification('Product added to cart!', 'success');
+        } else {
+            // CHANGED: Replaced alert() with custom notification
+            window.sheMartApp.showNotification('Error: ' + (data.message || 'Failed to add to cart'), 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // CHANGED: Replaced alert() with custom notification
+        window.sheMartApp.showNotification('Error adding product to cart. Please try again.', 'danger');
+    });
+}
+
+async function toggleWishlist(productId, button) {
+    const icon = button.querySelector('i');
+    const isInWishlist = icon.classList.contains('fas');
+    
+    try {
+        const endpoint = isInWishlist ? '/api/wishlist/remove' : '/api/wishlist/add';
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.content
+            },
+            body: JSON.stringify({
+                product_id: productId
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            // Toggle icon
+            if (isInWishlist) {
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                button.classList.remove('active');
+                // ADDED: Custom notification on removal
+                window.sheMartApp.showNotification('Removed from Wishlist.', 'info');
+            } else {
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                button.classList.add('active');
+                // ADDED: Custom notification on addition
+                window.sheMartApp.showNotification('Added to Wishlist! 💖', 'success');
+            }
+        } else {
+            // CHANGED: Replaced alert() with custom notification
+            window.sheMartApp.showNotification(result.message || 'Wishlist operation failed', 'danger');
+        }
+    } catch (error) {
+        console.error('Wishlist error:', error);
+        // CHANGED: Replaced alert() with custom notification
+        window.sheMartApp.showNotification('Error updating wishlist. Please try again.', 'danger');
+    }
+}
+
+async function loadWishlistStatus() {
+    try {
+        const response = await fetch('/api/wishlist/get');
+        const result = await response.json();
+        
+        if (result.success && result.items) {
+            const wishlistProductIds = result.items.map(item => item.product_id);
+            
+            // Update all wishlist buttons
+            document.querySelectorAll('.wishlist-btn').forEach(button => {
+                const productId = parseInt(button.dataset.productId);
+                const icon = button.querySelector('i');
+                
+                if (wishlistProductIds.includes(productId)) {
+                    icon.classList.remove('far');
+                    icon.classList.add('fas');
+                    button.classList.add('active');
+                }
+            });
+        }
+    } catch (error) {
+        console.error('Error loading wishlist status:', error);
+        // ADDED: Custom notification for wishlist loading failure
+        // window.sheMartApp.showNotification('Failed to load wishlist status.', 'danger'); // Optionally show a notification here
+    }
+}
+
+
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Custom dropdown functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const customSelect = document.querySelector('.custom-select');
+    const trigger = document.querySelector('.custom-select-trigger');
+    const options = document.querySelectorAll('.custom-option');
+    
+    // Toggle dropdown open/close
+    trigger.addEventListener('click', function() {
+        customSelect.classList.toggle('open');
+    });
+    
+    // Handle option selection
+    options.forEach(option => {
+        option.addEventListener('click', function() {
+            // Update trigger text
+            trigger.textContent = this.textContent;
+            
+            // Remove selected class from all options
+            options.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selected class to clicked option
+            this.classList.add('selected');
+            
+            // Close dropdown
+            customSelect.classList.remove('open');
+            
+            // Trigger the loadProducts function with the selected category
+            const selectedValue = this.getAttribute('data-value');
+            currentCategory = selectedValue;
+            currentPage = 1;
+            loadProducts();
+        });
+    });
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!customSelect.contains(e.target)) {
+            customSelect.classList.remove('open');
+        }
+    });
+});
+</script>
+
+<style>
+/* ... (CSS Styles remain unchanged) ... */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.search-filter-section {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.search-box, .filter-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.search-box input, .filter-box select {
+    padding: 12px 16px;
+    border: 2px solid rgba(229, 189, 198, 0.25);
+    border-radius: 12px;
+    font-size: 16px;
+    min-width: 200px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #7a6a6f;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(229, 189, 198, 0.1);
+}
+
+.search-box input:focus, .filter-box select:focus {
+    outline: none;
+    border-color: rgba(229, 189, 198, 0.5);
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 12px rgba(229, 189, 198, 0.15);
+}
+
+/* Custom Select Dropdown Styles */
+.custom-select-wrapper {
+    position: relative;
+    width: 220px;
+}
+
+.custom-select {
+    position: relative;
+    user-select: none;
+}
+
+.custom-select-trigger {
+    padding: 12px 16px;
+    border: 2px solid rgba(229, 189, 198, 0.25);
+    border-radius: 12px;
+    font-size: 16px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #7a6a6f;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(229, 189, 198, 0.1);
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c99aa6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 20px;
+}
+
+.custom-select-trigger:hover {
+    border-color: rgba(229, 189, 198, 0.5);
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 12px rgba(229, 189, 198, 0.15);
+}
+
+.custom-select.open .custom-select-trigger {
+    border-color: rgba(229, 189, 198, 0.5);
+    background: rgba(255, 255, 255, 0.85);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.custom-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    border: 2px solid rgba(229, 189, 198, 0.25);
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(229, 189, 198, 0.15);
+    display: none;
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+.custom-select.open .custom-options {
+    display: block;
+}
+
+.custom-option {
+    padding: 12px 16px;
+    color: #7a6a6f;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.custom-option:hover {
+    background: rgba(252, 245, 248, 0.8);
+    color: #c99aa6;
+}
+
+.custom-option.selected {
+    background: rgba(248, 230, 235, 0.6);
+    color: #c99aa6;
+    font-weight: 500;
+}
+
+.custom-option:last-child {
+    border-radius: 0 0 12px 12px;
+}
+
+.search-box button {
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #d4a5a5 0%, #c9a0a0 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: transform 0.2s ease;
+}
+
+.search-box button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(212, 165, 165, 0.3);
+}
+
+.loading-state {
+    text-align: center;
+    padding: 50px 20px;
+}
+
+.spinner {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #d4a5a5;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+    margin-top: 20px;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.product-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.product-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 8px 25px rgba(255, 182, 217, 0.3);
+    border-color: #ffb6d9;
+}
+
+.product-image {
+    position: relative;
+    height: 250px;
+    overflow: hidden;
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.product-card:hover .product-image img {
+    transform: scale(1.05);
+}
+
+.out-of-stock-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #e74c3c;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.wishlist-btn {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    z-index: 10;
+}
+
+.wishlist-btn:hover {
+    background: white;
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.wishlist-btn i {
+    font-size: 18px;
+    color: #e74c3c;
+    transition: all 0.2s ease;
+}
+
+.wishlist-btn.active i {
+    color: #e74c3c;
+}
+
+.wishlist-btn:hover i {
+    transform: scale(1.1);
+}
+
+.product-info {
+    padding: 20px;
+}
+
+.product-info h3 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #2c3e50;
+    line-height: 1.3;
+}
+
+.product-description {
+    color: #7f8c8d;
+    font-size: 14px;
+    margin-bottom: 15px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.product-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    font-size: 12px;
+}
+
+.category {
+    background: linear-gradient(135deg, #d4a5a5, #c9a0a0);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+}
+
+.seller {
+    color: #7f8c8d;
+    font-style: italic;
+}
+
+.product-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.price {
+    font-size: 22px;
+    font-weight: 700;
+    color: #8B2A4D;
+}
+
+.stock-info {
+    font-size: 12px;
+}
+
+.in-stock {
+    color: #8B2A4D;
+    font-weight: 500;
+}
+
+.out-of-stock {
+    color: #8B2A4D;
+    font-weight: 500;
+}
+
+.product-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn {
+    flex: 1;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-block;
+    box-sizing: border-box;
+}
+
+.btn:link, .btn:visited {
+    text-decoration: none !important;
+    color: inherit;
+}
+
+.btn-detail:link, .btn-detail:visited, .btn-detail:active {
+    color: white !important;
+    text-decoration: none !important;
+}
+
+.btn-detail i {
+    color: white !important;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #ffb6d9, #ffc9e3);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #e5bdc6, #dab0ba);
+    color: white;
+    font-weight: 700;
+    border: 2px solid #e5bdc6;
+    box-shadow: 0 3px 10px rgba(229, 189, 198, 0.25);
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, #dab0ba, #d0a4af);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(229, 189, 198, 0.35);
+}
+
+.btn-outline {
+    background: transparent;
+    color: #c99aa6;
+    border: 2px solid #e5bdc6;
+}
+
+.btn-outline:hover {
+    background: #e5bdc6;
+    color: white;
+}
+
+.btn-detail {
+    background: linear-gradient(135deg, #e5bdc6, #dab0ba) !important;
+    color: white !important;
+    border: 2px solid #e5bdc6;
+    position: relative;
+    overflow: visible;
+    box-shadow: 0 3px 10px rgba(229, 189, 198, 0.25);
+    opacity: 1;
+    visibility: visible;
+    text-decoration: none !important;
+    font-weight: 600;
+}
+
+.btn-detail:hover {
+    background: linear-gradient(135deg, #dab0ba, #d0a4af) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(229, 189, 198, 0.35);
+}
+
+.btn-detail:active {
+    transform: translateY(0);
+}
+
+.btn-detail i {
+    margin-right: 6px !important;
+    transition: transform 0.2s ease;
+    color: white !important;
+    font-size: 14px !important;
+}
+
+.btn-detail:hover i {
+    transform: scale(1.1);
+}
+
+.btn-detail {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.no-products {
+    text-align: center;
+    padding: 80px 20px;
+}
+
+.no-products p {
+    font-size: 18px;
+    color: #7f8c8d;
+    margin-bottom: 20px;
+}
+
+.no-products button {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 0 15px;
+    }
+    
+    .search-filter-section {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-box, .filter-box {
+        width: 100%;
+    }
+    
+    .search-box input, .filter-box select {
+        min-width: 100%;
+    }
+    
+    .products-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        max-width: 400px;
+    }
+    
+    .product-actions {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 992px) and (min-width: 769px) {
+    .products-grid {
+        grid-template-columns: repeat(2, 1fr);333333333333
+        gap: 25px;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SheMart - Secure E-commerce Platform">
+    <meta name="robots" content="index, follow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <!-- Note: Security headers are set via Flask HTTP headers, not meta tags -->
+    
+    <title>{% block title %}SheMart - Secure Shopping Platform{% endblock %}</title>
+    
+    <!-- Minimal CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="brand">
+                <a href="{{ url_for('home') }}">
+                    <span class="logo-icon"><i class="fas fa-shopping-bag"></i><span class="logo-s">S</span></span> <span style="color: #D87093;">SheMart</span>
+                </a>
+            </div>
+            
+            <nav class="nav">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('products') }}">Products</a>
+                {% if session.user_id %}
+                    {% if session.user_role == 'admin' %}
+                        <a href="/admin/dashboard">Admin</a>
+                    {% elif session.user_role == 'seller' %}
+                        <a href="/seller/dashboard">Dashboard</a>
+                    {% else %}
+                        <a href="/customer/dashboard">Dashboard</a>
+                    {% endif %}
+                {% endif %}
+            </nav>
+            
+            <div class="auth">
+                {% if session.user_id %}
+                    <div class="user-info">
+                        <i class="fas fa-user"></i> {{ session.user_name }}
+                        <span class="role">{{ session.user_role }}</span>
+                    </div>
+                    {% if session.user_role != 'admin' %}
+                        <a href="/wishlist" class="wishlist-link" title="My Wishlist">
+                            <i class="fas fa-heart"></i>
+                        </a>
+                        <a href="/cart" class="cart-link">
+                            <i class="fas fa-shopping-cart"></i>
+                            <span class="cart-count" id="cartCount">0</span>
+                        </a>
+                    {% endif %}
+                    <button onclick="logout()" class="btn-logout">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        {% if session.get('flash_message') %}
+            <div class="flash-message {{ session.flash_type or 'info' }}">
+                {{ session.flash_message }}
+            </div>
+        {% endif %}
+        
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Role Restriction Modal -->
+    <div id="roleModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-exclamation-circle" style="color: #D87093; font-size: 3rem; margin-bottom: 1rem;"></i>
+                <h2>Customer Account Required</h2>
+            </div>
+            <div class="modal-body">
+                <p>To add items to cart and make purchases, you need a customer account.</p>
+                <p><strong>You are currently logged in as a seller.</strong></p>
+                <div class="modal-options">
+                    <p style="margin-top: 1.5rem; font-size: 0.95rem; color: #666;">
+                        Please log out and create/login with a customer account to shop.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button onclick="closeRoleModal()" class="btn-modal-secondary">
+                    <i class="fas fa-times"></i> Close
+                </button>
+                <button onclick="logout()" class="btn-modal-primary">
+                    <i class="fas fa-sign-out-alt"></i> Logout & Switch Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <h4><span class="logo-icon"><i class="fas fa-shopping-bag"></i><span class="logo-s">S</span></span> <span style="color: #D87093;">SheMart</span></h4>
+                    <p>Secure E-commerce Platform</p>
+                </div>
+                <div>
+                    <h5>Security Features</h5>
+                    <ul>
+                        <li><i class="fas fa-lock"></i> Encrypted Data</li>
+                        <li><i class="fas fa-user-shield"></i> Secure Auth</li>
+                        <li><i class="fas fa-certificate"></i> CSRF Protection</li>
+                    </ul>
+                </div>
+                <div>
+                    <h5>Links</h5>
+                    <ul>
+                        <li><a href="{{ url_for('home') }}">Home</a></li>
+                        <li><a href="{{ url_for('products') }}">Products</a></li>
+                        {% if not session.user_id %}
+                            <li><a href="{{ url_for('login') }}">Login</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 SheMart - Security-First E-commerce</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        // Security-focused JavaScript
+        
+        // CSRF Token handling
+        function getCSRFToken() {
+            return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        }
+
+        // Check if user is a seller (not allowed to shop)
+        function isSellerAccount() {
+            return '{{ session.user_role }}' === 'seller';
+        }
+
+        // Show role restriction modal
+        function showRoleModal() {
+            document.getElementById('roleModal').style.display = 'flex';
+        }
+
+        // Close role restriction modal
+        function closeRoleModal() {
+            document.getElementById('roleModal').style.display = 'none';
+        }
+
+        // Secure logout
+        async function logout() {
+            showLogoutModal();
+        }
+
+        function showLogoutModal() {
+            const overlay = document.createElement('div');
+            overlay.id = 'logoutModal';
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.6);
+                backdrop-filter: blur(5px);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            `;
+
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                background: white;
+                border-radius: 20px;
+                padding: 2.5rem;
+                max-width: 450px;
+                width: 90%;
+                box-shadow: 0 25px 70px rgba(0, 0, 0, 0.3);
+                text-align: center;
+            `;
+
+            modal.innerHTML = `
+                <div style="color: #e5b7c7; font-size: 4rem; margin-bottom: 1rem;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h2 style="color: #2c3e50; margin-bottom: 1rem; font-size: 1.5rem;">Confirm Logout</h2>
+                <p style="color: #7f8c8d; margin-bottom: 2rem; font-size: 1rem;">
+                    Are you sure you want to logout?
+                </p>
+                <div style="display: flex; gap: 1rem; justify-content: center;">
+                    <button onclick="confirmLogout()" 
+                            style="background: linear-gradient(135deg, #e5b7c7, #f7e6ee); color: #fff; padding: 0.75rem 2rem; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; font-size: 1rem;">
+                        <i class="fas fa-check"></i> OK
+                    </button>
+                    <button onclick="document.getElementById('logoutModal').remove()" 
+                            style="background: #6c757d; color: #fff; padding: 0.75rem 2rem; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; font-size: 1rem;">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            `;
+
+            overlay.appendChild(modal);
+            document.body.appendChild(overlay);
+        }
+
+        async function confirmLogout() {
+            try {
+                const response = await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    }
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    window.location.href = '/';
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                alert('Logout failed. Please try again.');
+            }
+        }
+
+        // Load cart count securely
+        async function loadCartCount() {
+            try {
+                const cartElement = document.getElementById('cartCount');
+                if (!cartElement) {
+                    console.log('Cart count element not found');
+                    return;
+                }
+
+                const response = await fetch('/api/cart/count');
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    cartElement.textContent = result.count || 0;
+                } else {
+                    // If not logged in or error, show 0
+                    cartElement.textContent = '0';
+                }
+            } catch (error) {
+                // Silently fail and show 0 for guests
+                const cartElement = document.getElementById('cartCount');
+                if (cartElement) {
+                    cartElement.textContent = '0';
+                }
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCartCount();
+            
+            // Add active class to current nav item
+            const currentPath = window.location.pathname;
+            document.querySelectorAll('.nav a').forEach(link => {
+                if (link.getAttribute('href') === currentPath) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // Input sanitization helper
+        function sanitizeInput(input) {
+            const div = document.createElement('div');
+            div.textContent = input;
+            return div.innerHTML;
+        }
+
+        // Validate forms before submission
+        function validateForm(form) {
+            const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+            for (let input of inputs) {
+                if (!input.value.trim()) {
+                    input.focus();
+                    return false;
+                }
+            }
+            return true;
+        }
+    </script>
+
+    <style>
+        /* Minimal, security-focused styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #fff0f5 0%, #ffe4f0 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(254, 251, 252, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            color: #333;
+            padding: 1rem 0;
+            box-shadow: 0 2px 15px rgba(229, 189, 198, 0.15);
+            border-bottom: 1px solid rgba(229, 189, 198, 0.2);
+        }
+
+        .header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .brand a {
+            color: #c99aa6;
+            text-decoration: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .logo-icon {
+            display: inline-block;
+            position: relative;
+            color: #D87093;
+        }
+
+        .logo-icon i {
+            font-size: 1.8rem;
+            color: #D87093;
+        }
+
+        .logo-s {
+            position: absolute;
+            left: 50%;
+            top: 60%;
+            transform: translate(-50%, -50%);
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .nav {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav a {
+            color: #c99aa6;
+            text-decoration: none;
+            padding: 0.5rem 0;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.3s;
+            font-weight: 600;
+        }
+
+        .nav a:hover, .nav a.active {
+            border-bottom-color: #b88893;
+        }
+
+        .auth {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #B8697D;
+            font-weight: 600;
+        }
+        
+        .user-info i {
+            color: #B8697D;
+        }
+
+        .role {
+            background: rgba(229, 189, 198, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 0.2rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #c99aa6;
+            font-weight: 700;
+            border: 1px solid rgba(229, 189, 198, 0.3);
+        }
+
+        .cart-link {
+            color: #c71585;
+            text-decoration: none;
+            position: relative;
+            font-size: 1.2rem;
+        }
+
+        .wishlist-link {
+            color: #c71585;
+            text-decoration: none;
+            font-size: 1.2rem;
+            transition: color 0.3s;
+        }
+
+        .wishlist-link:hover {
+            color: #8b0058;
+        }
+
+        .cart-count {
+            background: linear-gradient(135deg, #e5bdc6, #dab0ba);
+            color: white;
+            border-radius: 50%;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.8rem;
+            position: absolute;
+            top: -0.5rem;
+            right: -0.5rem;
+            min-width: 1.2rem;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(229, 189, 198, 0.3);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, rgba(229, 189, 198, 0.85), rgba(218, 176, 186, 0.85));
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: white;
+            text-decoration: none;
+            border: 2px solid rgba(229, 189, 198, 0.4);
+            border-radius: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(229, 189, 198, 0.25);
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, rgba(229, 189, 198, 1), rgba(218, 176, 186, 1));
+            border-color: rgba(229, 189, 198, 0.6);
+            color: white;
+            box-shadow: 0 6px 20px rgba(229, 189, 198, 0.35);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(252, 245, 248, 0.7), rgba(250, 240, 245, 0.7));
+            border-color: rgba(229, 189, 198, 0.3);
+            color: #9d8a8f;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, rgba(248, 235, 242, 0.8), rgba(245, 230, 238, 0.8));
+            border-color: rgba(229, 189, 198, 0.4);
+            color: #8d7a7f;
+        }
+
+        .btn-logout {
+            background: linear-gradient(135deg, rgba(229, 189, 198, 0.85), rgba(218, 176, 186, 0.85));
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(229, 189, 198, 0.4);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-logout:hover {
+            background: linear-gradient(135deg, rgba(229, 189, 198, 1), rgba(218, 176, 186, 1));
+            border-color: rgba(229, 189, 198, 0.6);
+            color: white;
+        }
+
+        /* Main content */
+        .main {
+            flex: 1;
+            padding: 2rem 0;
+        }
+
+        .flash-message {
+            margin: 1rem auto;
+            max-width: 1200px;
+            padding: 1rem;
+            border-radius: 0.25rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .flash-message.success {
+            background: rgba(212, 237, 218, 0.85);
+            color: #155724;
+            border: 1px solid rgba(195, 230, 203, 0.6);
+        }
+
+        .flash-message.error {
+            background: rgba(248, 215, 218, 0.85);
+            color: #721c24;
+            border: 1px solid rgba(245, 198, 203, 0.6);
+        }
+
+        .flash-message.info {
+            background: rgba(209, 236, 241, 0.85);
+            color: #0c5460;
+            border: 1px solid rgba(190, 229, 235, 0.6);
+        }
+
+        /* Footer */
+        .footer {
+            background: rgba(254, 251, 252, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            color: #333;
+            padding: 2rem 0 1rem;
+            margin-top: auto;
+            border-top: 1px solid rgba(229, 189, 198, 0.2);
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .footer h4, .footer h5 {
+            margin-bottom: 1rem;
+            color: #c71585;
+            font-weight: 700;
+        }
+
+        .footer ul {
+            list-style: none;
+        }
+
+        .footer ul li {
+            margin-bottom: 0.5rem;
+        }
+
+        .footer a {
+            color: #c71585;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer a:hover {
+            color: #8b0058;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(199, 21, 133, 0.2);
+            padding-top: 1rem;
+            text-align: center;
+            color: #c71585;
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header .container {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .nav {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .auth {
+                order: 2;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+        }
+
+        /* Role Restriction Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 240, 245, 0.95));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2.5rem;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(216, 112, 147, 0.3);
+            border: 2px solid rgba(216, 112, 147, 0.2);
+            animation: slideUp 0.3s ease;
+            text-align: center;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header h2 {
+            color: #D87093;
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+        }
+
+        .modal-body {
+            color: #666;
+            line-height: 1.8;
+            margin: 1.5rem 0;
+        }
+
+        .modal-body p {
+            margin-bottom: 0.8rem;
+        }
+
+        .modal-body strong {
+            color: #D87093;
+            font-weight: 600;
+        }
+
+        .modal-options {
+            background: rgba(216, 112, 147, 0.05);
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px dashed rgba(216, 112, 147, 0.3);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn-modal-primary {
+            background: linear-gradient(135deg, #D87093, #B8697D);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.8rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(216, 112, 147, 0.3);
+        }
+
+        .btn-modal-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(216, 112, 147, 0.4);
+        }
+
+        .btn-modal-secondary {
+            background: rgba(216, 112, 147, 0.1);
+            color: #D87093;
+            border: 2px solid rgba(216, 112, 147, 0.3);
+            padding: 0.8rem 1.8rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-modal-secondary:hover {
+            background: rgba(216, 112, 147, 0.2);
+            border-color: rgba(216, 112, 147, 0.5);
+        }
+    </style>
+</body>
+</html>
